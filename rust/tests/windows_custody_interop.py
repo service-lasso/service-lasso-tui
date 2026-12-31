@@ -56,8 +56,8 @@ def checked(args, **kwargs):
 
 
 class Held:
-    def __init__(self, args, env):
-        self.job = OwnedJob(args, env=env, stdin=subprocess.PIPE,
+    def __init__(self, args, env, cwd):
+        self.job = OwnedJob(args, env=env, cwd=cwd, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.proc = self.job.process
         self.lines, self.queue = [], queue.Queue()
@@ -185,14 +185,16 @@ def main():
             global PHASE
             PHASE = 'go-' + mode
             args, env = go(directory, mode, absent)
-            out = run_owned(args, env, directory, controlled=True)
+            out = run_owned(args, env, root, controlled=True)
             require(b'CONTROLLED_OWNER_ISOLATED' in out, 'controlled Go owner')
             require((b'CUSTODY-BUSY' if mode == 'busy' else b'CUSTODY-RELEASED') in out,
                     'actual Go reference receipt')
         def rust_hold(directory, mode):
             global PHASE
             PHASE = 'rust-' + mode
-            held = Held([rust, directory, mode], base)
+            go_once(directory, 'read', absent=not (directory / 'operation-reconciliation.json').exists())
+            PHASE = 'rust-' + mode
+            held = Held([rust, directory, mode], base, root)
             try:
                 held.expect(lambda line: json.loads(line) == (
                     {'prepared': True, 'recordApplied': False} if mode != 'record-read'
@@ -206,12 +208,19 @@ def main():
             if initial is not None:
                 PHASE = 'go-hold'
                 args, env = go(directory, 'hold')
-                held = Held(args, env)
+                # A positive free Rust read precedes the Go-held exclusion test.
+                free = Held([rust, directory, 'record-read'], base, root)
+                try:
+                    free.expect(lambda line: json.loads(line) == {'recordPresent': True, 'publicationQualified': False})
+                    free.release(b'"released":true')
+                finally:
+                    free.close()
+                held = Held(args, env, root)
                 try:
                     held.expect(lambda line: line == b'CUSTODY-HELD')
                     require(b'CONTROLLED_OWNER_ISOLATED' in b''.join(held.lines), 'controlled Go owner')
                     PHASE = 'rust-busy'
-                    require(json.loads(run_owned([rust, directory, 'busy'], base, directory)) == {'busy': True},
+                    require(json.loads(run_owned([rust, directory, 'busy'], base, root)) == {'busy': True},
                             'actual Rust exclusion refusal')
                     held.release(b'CUSTODY-RELEASED')
                 finally:
@@ -244,7 +253,7 @@ def main():
         crash_raw = record('crash-reader-root')
         directory = fixture('crash-reader', crash_raw)
         PHASE = 'crash-reader-hold'
-        held = Held([rust, directory, 'record-read'], base)
+        held = Held([rust, directory, 'record-read'], base, root)
         try:
             held.expect(lambda line: json.loads(line) == {'recordPresent': True, 'publicationQualified': False})
             held.job.terminate_observed_holder()
@@ -258,7 +267,7 @@ def main():
             crash_raw = record('crash-write-root')
             directory = fixture(phase, crash_raw)
             PHASE = 'crash-writer-hold'
-            held = Held([rust, directory, phase], base)
+            held = Held([rust, directory, phase], base, root)
             try:
                 held.expect(lambda line: json.loads(line) == {'prepared': True, 'recordApplied': False})
                 held.proc.stdin.write(b'x')
@@ -294,10 +303,10 @@ def main():
             else:
                 require(current.read_bytes() == record('planned-owned-root'), 'crash replacement bytes')
             PHASE = 'crash-reopen'
-            require(json.loads(run_owned([rust, directory, 'busy'], base, directory)) == {'busy': True}, 'crash reopen refused')
+            require(json.loads(run_owned([rust, directory, 'busy'], base, root)) == {'busy': True}, 'crash reopen refused')
             PHASE = 'crash-reducer'
             out = run_owned([tui_tests[0], '--exact', 'durable::windows_tests::child_refuses_crashed_publication',
-                             '--nocapture'], dict(base, TUI374_CRASH_ROOT=str(directory)), directory)
+                             '--nocapture'], dict(base, TUI374_CRASH_ROOT=str(directory)), root)
             require(b'CRASHED_PUBLICATION_BLOCKED' in out and b'1 passed; 0 failed; 0 ignored;' in out,
                     'crash reducer blocked')
             require(marker.is_dir() and frozen() == before, 'crash fixture unchanged')
@@ -309,7 +318,7 @@ def main():
         out = run_owned([str(tests[0]), '--exact',
                        'custody::windows_native::preparation::publication::tests::child_guarded_clear',
                        '--nocapture', '--test-threads=1'], dict(base,
-                       TUI374_WINDOWS_CLEAR_ROOT=str(clear), TUI374_WINDOWS_CLEAR_MODE='fresh'), clear)
+                       TUI374_WINDOWS_CLEAR_ROOT=str(clear), TUI374_WINDOWS_CLEAR_MODE='fresh'), root)
         require(b'1 passed' in out, 'actual SDK guarded clear helper')
         directory = clear / 'service-lasso-tui'
         (directory / '.owned-custody-fixture').write_bytes(MARKER)

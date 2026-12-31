@@ -1,10 +1,10 @@
-//! Exact OS calls for the shared reducer. Windows is test-only until its host gate.
+//! Exact OS calls for the shared reducer. Windows production selection is subject to its host gate.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(super) use lasso_core::{
     NativeOwnerError as Error, NativePreparedRecord as Prepared, NativePublicationEffect as Effect,
     NativeSavedRecord as Record,
 };
-#[cfg(all(windows, test))]
+#[cfg(windows)]
 pub(super) use lasso_core::{
     WindowsOwnerError as Error, WindowsPreparedRecord as Prepared,
     WindowsPublicationEffect as Effect, WindowsSavedRecord as Record,
@@ -15,7 +15,7 @@ pub(super) fn bootstrap(directory: &Path) -> Result<Record, Error> {
     {
         Record::open_config_directory(directory)
     }
-    #[cfg(all(windows, test))]
+    #[cfg(windows)]
     {
         // The original Windows owner already admits only creation of its final
         // directory component under the retained absolute handle walk.
@@ -33,7 +33,7 @@ pub(super) fn clear(
     {
         prepared.clear_record_with_permit(permit)
     }
-    #[cfg(all(windows, test))]
+    #[cfg(windows)]
     {
         prepared
             .clear_record_with_permit(permit)

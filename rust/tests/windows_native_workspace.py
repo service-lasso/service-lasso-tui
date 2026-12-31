@@ -23,9 +23,10 @@ SELECTED = {
         'native_driver_caches_actual_success_reported_error_without_retry_or_release')] +
         ['custody::windows_native::security_check::tests::native_private_descriptor_controls_preserve_generated_bytes',
          'custody::windows_native::security_check::tests::native_store_refuses_nonprivate_existing_directory_without_mutation',
-         'custody::windows_native::security_check::tests::native_created_store_uses_verified_current_user_owner'],
+         'custody::windows_native::security_check::tests::native_created_store_uses_verified_current_user_owner',
+         'custody::windows_native::security_check::tests::native_local_path_gate_rejects_remote_and_device_names_without_io'],
     'service-lasso-tui-rs': [ADAPTER + name for name in (
-        'public_windows_configuration_never_admits_a_store_in_this_stage',
+        'windows_config_selection_matches_go_and_rejects_nonabsolute',
         'native_shared_store_first_absence_publication_exclusion_and_reopen',
         'acknowledged_metadata_requires_the_original_held_admission',
         'lost_acknowledgement_retains_exclusion_without_inventing_a_root',
@@ -154,7 +155,7 @@ def main():
     require(source() == revision, 'source drift')
     print(json.dumps(dict(qualified=False, scope='windows-native-generated-workspace', host=target,
                           sourceRevision=revision, rustHost=TRIPLES[target], verifiedPeImages=len(hashes),
-                          driverTests=5, securityTests=3, securityControls=SECURITY,
+                          driverTests=5, securityTests=4, securityControls=SECURITY,
                           adapterTests=len(SELECTED['service-lasso-tui-rs']), docTests=9,
                           testImageHashes=sorted(hashes.values()), nativeUI=False), separators=(',', ':')))
 

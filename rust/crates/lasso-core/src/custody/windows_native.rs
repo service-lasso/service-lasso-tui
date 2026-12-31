@@ -51,6 +51,52 @@ fn unresolved() -> SavedCustodyError {
         cause: None,
     }
 }
+// This classifier performs no filesystem or network I/O.
+fn local_drive_parts(directory: &Path) -> Result<(u8, Vec<std::ffi::OsString>), SavedCustodyError> {
+    if !directory.is_absolute() {
+        return Err(unresolved());
+    }
+    let mut components = directory.components();
+    let drive = match components.next() {
+        Some(Component::Prefix(p)) => match p.kind() {
+            Prefix::Disk(d) => d,
+            _ => return Err(unresolved()),
+        },
+        _ => return Err(unresolved()),
+    };
+    if !matches!(components.next(), Some(Component::RootDir)) {
+        return Err(unresolved());
+    }
+    let parts = components
+        .map(|c| match c {
+            Component::Normal(s) => Ok(s.to_os_string()),
+            _ => Err(unresolved()),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if parts.is_empty() {
+        return Err(unresolved());
+    }
+    Ok((drive, parts))
+}
+#[repr(C)]
+#[derive(Default)]
+struct DeviceInformation {
+    device_type: u32,
+    characteristics: u32,
+}
+struct VolumeQuery {
+    io: IO_STATUS_BLOCK,
+    device: DeviceInformation,
+}
+// Native arguments remain boxed in the original owner until positive completion.
+unsafe impl Send for VolumeQuery {}
+fn local_device(info: &DeviceInformation) -> bool {
+    matches!(info.device_type, 7 | 8) && info.characteristics & 0x10 == 0
+}
+fn local_volume_type(kind: u32) -> bool {
+    // DRIVE_REMOVABLE and DRIVE_FIXED only; reject remote, unknown and errors.
+    matches!(kind, 2 | 3)
+}
 #[derive(Clone, Copy)]
 struct Info(BY_HANDLE_FILE_INFORMATION);
 impl Info {
@@ -226,6 +272,7 @@ struct Owner {
     custody: Option<usize>,
     calls: Vec<Arc<NtCall>>,
     infos: Vec<Arc<InfoQuery>>,
+    volume_queries: Vec<Box<VolumeQuery>>,
     read: Option<Arc<ReadObservation>>,
     record_read: Option<Arc<ReadObservation>>,
     record_index: Option<usize>,
@@ -318,6 +365,7 @@ impl Owner {
             custody: None,
             calls: vec![],
             infos: vec![],
+            volume_queries: vec![],
             read: None,
             record_read: None,
             record_index: None,
@@ -587,30 +635,12 @@ impl Owner {
         Ok(())
     }
     fn acquire(&mut self, directory: &Path) -> Result<(), SavedCustodyError> {
-        if !directory.is_absolute() {
-            return Err(unresolved());
-        }
-        let mut components = directory.components();
-        let drive = match components.next() {
-            Some(Component::Prefix(p)) => match p.kind() {
-                Prefix::Disk(d) => d,
-                _ => return Err(unresolved()),
-            },
-            _ => return Err(unresolved()),
-        };
-        if !matches!(components.next(), Some(Component::RootDir)) {
-            return Err(unresolved());
-        }
-        let parts = components
-            .map(|c| match c {
-                Component::Normal(s) => Ok(s.to_os_string()),
-                _ => Err(unresolved()),
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        if parts.is_empty() {
-            return Err(unresolved());
-        }
+        let (drive, parts) = local_drive_parts(directory)?;
         let root = [u16::from(drive), 58, 92, 0];
+        // Query only the ordinary drive root; never open a remote/device path.
+        if !local_volume_type(unsafe { GetDriveTypeW(root.as_ptr()) }) {
+            return Err(unresolved());
+        }
         let handle = unsafe {
             CreateFileW(
                 root.as_ptr(),
@@ -626,6 +656,30 @@ impl Owner {
             return Err(cause(io::Error::last_os_error()));
         }
         let mut parent = self.add(handle)?;
+        let mut query = Box::new(VolumeQuery {
+            io: IO_STATUS_BLOCK::default(),
+            device: DeviceInformation::default(),
+        });
+        let status = unsafe {
+            NtQueryVolumeInformationFile(
+                self.handle(parent)?,
+                &mut query.io,
+                (&mut query.device as *mut DeviceInformation).cast(),
+                std::mem::size_of::<DeviceInformation>() as u32,
+                FileFsDeviceInformation,
+            )
+        };
+        let completed = status == 0
+            && unsafe { query.io.Anonymous.Status } == 0
+            && query.io.Information >= std::mem::size_of::<DeviceInformation>();
+        let local = completed && local_device(&query.device);
+        self.volume_queries.push(query);
+        if status > 0 {
+            self.uncertain_native = true;
+        }
+        if !local {
+            return Err(unresolved());
+        }
         if self.info(parent)?.0.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0 {
             return Err(unresolved());
         }

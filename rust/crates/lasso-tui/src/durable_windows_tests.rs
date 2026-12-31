@@ -1,4 +1,4 @@
-//! Generated native Windows reducer proof. Public configuration stays unavailable.
+//! Generated native Windows reducer and configuration selection proof.
 use super::*;
 use std::fs;
 #[path = "../../../tests/windows_private_fixture.rs"]
@@ -41,9 +41,59 @@ fn foreign() -> SavedOperation {
     SavedOperation::decode(&serde_json::to_vec(&value).unwrap()).unwrap()
 }
 #[test]
-fn public_windows_configuration_never_admits_a_store_in_this_stage() {
-    assert!(config_directory().is_none());
-    assert!(Shared::open().blocked());
+fn windows_config_environment_child() {
+    let Ok(expected) = std::env::var("TUI374_CONFIG_CHILD") else {
+        return;
+    };
+    match expected.as_str() {
+        "present" => assert_eq!(
+            config_directory(),
+            Some(std::env::temp_dir().join("service-lasso-tui"))
+        ),
+        "blocked" => assert_eq!(config_directory(), None),
+        _ => panic!("unsupported generated configuration case"),
+    }
+}
+#[test]
+fn windows_config_selection_matches_go_and_rejects_nonabsolute() {
+    assert_eq!(
+        config_directory_from(Some(PathBuf::from(r"C:\operator"))),
+        Some(PathBuf::from(r"C:\operator\service-lasso-tui"))
+    );
+    assert_eq!(config_directory_from(Some(PathBuf::from("relative"))), None);
+    assert_eq!(
+        config_directory_from(Some(PathBuf::from(r"C:relative"))),
+        None
+    );
+    assert_eq!(config_directory_from(Some(PathBuf::new())), None);
+    assert_eq!(config_directory_from(None), None);
+    for (base, expected) in [
+        (Some(std::env::temp_dir()), "present"),
+        (Some(PathBuf::from("relative")), "blocked"),
+        (Some(PathBuf::new()), "blocked"),
+        (None, "blocked"),
+    ] {
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "durable::windows_tests::windows_config_environment_child",
+                "--nocapture",
+            ])
+            .env("TUI374_CONFIG_CHILD", expected);
+        if let Some(base) = base {
+            command.env("APPDATA", base);
+        } else {
+            command.env_remove("APPDATA");
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success());
+        assert!(
+            String::from_utf8(output.stdout)
+                .unwrap()
+                .contains("test result: ok. 1 passed; 0 failed; 0 ignored;")
+        );
+    }
 }
 #[test]
 fn native_shared_store_first_absence_publication_exclusion_and_reopen() {

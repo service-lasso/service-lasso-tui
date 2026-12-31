@@ -1,5 +1,5 @@
 //! One metadata-only owner shared across connection epochs. Native errors remain private.
-#[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 #[path = "durable_backend.rs"]
 mod backend;
 use lasso_core::{SavedCleanup, SavedOperation};
@@ -17,15 +17,15 @@ pub enum ClearOutcome {
     Unconfirmed,
 }
 struct Store {
-    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     directory: Option<PathBuf>,
-    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     bootstrap: bool,
     pending: Option<SavedOperation>,
     fault: bool,
-    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     native_error: Option<backend::Error>,
-    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     held: Option<backend::Record>,
     // Preserve the accepted metadata even when another writer prevents publication.
     accepted: Vec<SavedOperation>,
@@ -38,14 +38,14 @@ impl Shared {
     fn at(directory: Option<PathBuf>) -> Self {
         let mut store = Store {
             fault: directory.is_none(),
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             directory,
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             bootstrap: true,
             pending: None,
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             native_error: None,
-            #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             held: None,
             accepted: vec![],
             metadata_errors: vec![],
@@ -93,7 +93,7 @@ impl Shared {
         if s.fault || s.pending.is_some() {
             return Err(());
         }
-        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             if s.held.is_some() {
                 return Err(());
@@ -124,7 +124,7 @@ impl Shared {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, test))))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             s.fault = true;
             Err(())
@@ -138,7 +138,7 @@ impl Shared {
         if uncertain {
             s.fault = true;
         }
-        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         if !uncertain
             && let Some(mut held) = s.held.take()
             && let Err(e) = held.close()
@@ -168,7 +168,7 @@ impl Shared {
         {
             return false;
         }
-        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(directory) = &s.directory else {
                 return false;
@@ -197,7 +197,7 @@ impl Shared {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, test))))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             false
         }
@@ -251,8 +251,15 @@ fn config_directory() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     let base =
         std::env::var_os("HOME").map(|p| PathBuf::from(p).join("Library/Application Support"));
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    #[cfg(windows)]
+    let base = std::env::var_os("APPDATA")
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from);
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     let base: Option<PathBuf> = None;
+    config_directory_from(base)
+}
+fn config_directory_from(base: Option<PathBuf>) -> Option<PathBuf> {
     base.filter(|p| p.is_absolute())
         .map(|p| p.join("service-lasso-tui"))
 }
@@ -261,7 +268,7 @@ impl Store {
         if self.fault {
             return;
         }
-        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(directory) = &self.directory else {
                 self.fault = true;
@@ -283,18 +290,18 @@ impl Store {
                 Err(e) => self.fail(e),
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, test))))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             self.fault = true;
         }
     }
-    #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     fn fail(&mut self, error: backend::Error) {
         self.fault = true;
         self.native_error = Some(error);
     }
     fn publish(&mut self, metadata: SavedOperation) {
-        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(held) = self.held.take() else {
                 self.fault = true;
@@ -313,14 +320,14 @@ impl Store {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, test))))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             let _ = metadata;
             self.fault = true;
         }
     }
     fn clear(&mut self, permit: SavedCleanup) -> ClearOutcome {
-        #[cfg(any(target_os = "linux", target_os = "macos", all(windows, test)))]
+        #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             let Some(directory) = &self.directory else {
                 self.fault = true;
@@ -351,7 +358,7 @@ impl Store {
                 }
             }
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos", all(windows, test))))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
         {
             let _ = permit;
             self.fault = true;

@@ -206,15 +206,16 @@ def main():
         for name, initial in [('absent', None), ('legacy', LEGACY), ('v3', record('go-owned-root'))]:
             directory = fixture(name, initial)
             if initial is not None:
-                PHASE = 'go-hold'
                 args, env = go(directory, 'hold')
                 # A positive free Rust read precedes the Go-held exclusion test.
+                PHASE = 'rust-free'
                 free = Held([rust, directory, 'record-read'], base, root)
                 try:
                     free.expect(lambda line: json.loads(line) == {'recordPresent': True, 'publicationQualified': False})
                     free.release(b'"released":true')
                 finally:
                     free.close()
+                PHASE = 'go-hold'
                 held = Held(args, env, root)
                 try:
                     held.expect(lambda line: line == b'CUSTODY-HELD')
@@ -330,6 +331,8 @@ def main():
         print(json.dumps(dict(host='windows-' + target, sourceRevision=revision, qualified=False, scope='generated-storage-interop',
                               rustToGo=3, goToRust=1, rollbackToGo=2, mutualExclusion=True, guardedClearToGo=True,
                               nativeHelperPathEmpty=True, nativeUI=False, controlledOwnerChoice=True,
+                              helperCwdOutsideStore=True, freeGoReadBeforeExclusion=True,
+                              freeRustReadBeforeExclusion=True,
                               crashedReaderReopen=True, crashDuringWrite=True,
                               crashWritePhases=['captured', 'replacement-applied'],
                               crashRefusedWithoutRepair=True, crashedReducerBlocked=True, crashHttpReplayTested=False,
@@ -365,7 +368,7 @@ if __name__ == '__main__':
                      'crash-reader', 'crash-captured', 'crash-applied', 'guarded-clear'}
         phases = {'setup', 'fixture', 'crash-reader-hold', 'crash-writer-hold', 'crash-snapshot',
                   'crash-reopen', 'crash-reducer', 'go-busy', 'go-hold', 'go-read', 'go-publish', 'rust-publish', 'rust-rollback',
-                  'rust-prepare', 'rust-record-read', 'rust-busy', 'guarded-clear'}
+                  'rust-prepare', 'rust-record-read', 'rust-free', 'rust-busy', 'guarded-clear'}
         diagnostic = dict(qualified=False, scope='generated-storage-interop-failure', reason=reason,
                           scenario=SCENARIO if SCENARIO in scenarios else 'other',
                           phase=PHASE if PHASE in phases else 'other', fixtureDisposition='ephemeral-not-exported' if _evidence_dir else 'not-created')

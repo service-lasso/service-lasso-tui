@@ -631,6 +631,34 @@ mod tests {
         }
     }
     #[test]
+    fn native_local_path_gate_rejects_remote_and_device_names_without_io() {
+        for value in [
+            r"relative",
+            r"C:relative",
+            r"\\server\share\store",
+            r"\\?\C:\store",
+            r"\\.\C:\store",
+        ] {
+            assert!(super::super::local_drive_parts(Path::new(value)).is_err());
+        }
+        assert!(super::super::local_drive_parts(Path::new(r"C:\generated\store")).is_ok());
+        assert!(!super::super::local_volume_type(0));
+        assert!(!super::super::local_volume_type(1));
+        assert!(super::super::local_volume_type(2));
+        assert!(super::super::local_volume_type(3));
+        assert!(!super::super::local_volume_type(4));
+        assert!(!super::super::local_volume_type(5));
+        assert!(!super::super::local_volume_type(6));
+        let info = |device_type, characteristics| super::super::DeviceInformation {
+            device_type,
+            characteristics,
+        };
+        assert!(super::super::local_device(&info(7, 0)));
+        assert!(super::super::local_device(&info(8, 0)));
+        assert!(!super::super::local_device(&info(7, 0x10)));
+        assert!(!super::super::local_device(&info(0x14, 0)));
+    }
+    #[test]
     fn native_created_store_uses_verified_current_user_owner() {
         let mut nonce = [0; 16];
         getrandom::fill(&mut nonce).unwrap();

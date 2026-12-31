@@ -21,10 +21,22 @@ use windows_sys::Win32::{
 static RETAINED_TOKENS: OnceLock<Mutex<Vec<usize>>> = OnceLock::new();
 static RETAINED_DESCRIPTORS: OnceLock<Mutex<Vec<usize>>> = OnceLock::new();
 
+fn note(reason: &'static str) {
+    #[cfg(test)]
+    eprintln!("TUI_PRIVATE_REFUSAL={reason}");
+    #[cfg(not(test))]
+    let _ = reason;
+}
+fn refuse(reason: &'static str) -> SavedCustodyError {
+    note(reason);
+    unresolved()
+}
+
 pub(super) fn private(handle: HANDLE) -> Result<(), SavedCustodyError> {
     unsafe {
         let mut token: HANDLE = ptr::null_mut();
         if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            note("token-open");
             return Err(cause(io::Error::last_os_error()));
         }
         let mut descriptor = ptr::null_mut();
@@ -32,7 +44,7 @@ pub(super) fn private(handle: HANDLE) -> Result<(), SavedCustodyError> {
             let mut length = 0;
             GetTokenInformation(token, TokenUser, ptr::null_mut(), 0, &mut length);
             if (length as usize) < mem::size_of::<TOKEN_USER>() || length > 65536 {
-                return Err(unresolved());
+                return Err(refuse("token-information"));
             }
             let mut storage = vec![0usize; (length as usize).div_ceil(mem::size_of::<usize>())];
             if GetTokenInformation(
@@ -43,11 +55,12 @@ pub(super) fn private(handle: HANDLE) -> Result<(), SavedCustodyError> {
                 &mut length,
             ) == 0
             {
+                note("token-query");
                 return Err(cause(io::Error::last_os_error()));
             }
             let user = (*(storage.as_ptr().cast::<TOKEN_USER>())).User.Sid;
             if user.is_null() || IsValidSid(user) == 0 {
-                return Err(unresolved());
+                return Err(refuse("token-user-invalid"));
             }
             let mut owner = ptr::null_mut();
             let mut dacl = ptr::null_mut();
@@ -62,33 +75,44 @@ pub(super) fn private(handle: HANDLE) -> Result<(), SavedCustodyError> {
                 &mut descriptor,
             );
             if status != 0 {
+                note(if status == 5 {
+                    "query-access-denied"
+                } else {
+                    "query-failed"
+                });
                 return Err(cause(io::Error::from_raw_os_error(status as i32)));
             }
             if descriptor.is_null()
                 || IsValidSecurityDescriptor(descriptor) == 0
                 || owner.is_null()
                 || IsValidSid(owner) == 0
-                || EqualSid(owner, user) == 0
-                || dacl.is_null()
-                || IsValidAcl(dacl) == 0
             {
-                return Err(unresolved());
+                return Err(refuse("descriptor-invalid"));
+            }
+            if EqualSid(owner, user) == 0 {
+                return Err(refuse("owner-mismatch"));
+            }
+            if dacl.is_null() {
+                return Err(refuse("null-dacl"));
+            }
+            if IsValidAcl(dacl) == 0 {
+                return Err(refuse("acl-invalid"));
             }
             for index in 0..(*dacl).AceCount {
                 let mut raw = ptr::null_mut();
                 if GetAce(dacl, u32::from(index), &mut raw) == 0 || raw.is_null() {
-                    return Err(unresolved());
+                    return Err(refuse("ace-query"));
                 }
                 let header = &*raw.cast::<ACE_HEADER>();
                 if !matches!(header.AceType, 0 | 1) || usize::from(header.AceSize) < 16 {
-                    return Err(unresolved());
+                    return Err(refuse("ace-unsupported"));
                 }
                 // Allow and deny ACEs have the same header, mask and SID layout.
                 let ace = &*raw.cast::<ACCESS_ALLOWED_ACE>();
                 let sid = ptr::addr_of!(ace.SidStart).cast_mut().cast::<u8>();
                 let sid_len = 8usize + 4usize * usize::from(*sid.add(1));
                 if sid_len > usize::from(header.AceSize) - 8 || IsValidSid(sid.cast()) == 0 {
-                    return Err(unresolved());
+                    return Err(refuse("ace-sid-invalid"));
                 }
                 // Deny entries cannot broaden access; their structure was still checked.
                 if header.AceType == 1 {
@@ -100,7 +124,7 @@ pub(super) fn private(handle: HANDLE) -> Result<(), SavedCustodyError> {
                     && IsWellKnownSid(sid.cast(), WinLocalSystemSid) == 0
                     && IsWellKnownSid(sid.cast(), WinCreatorOwnerRightsSid) == 0
                 {
-                    return Err(unresolved());
+                    return Err(refuse("foreign-sensitive-grant"));
                 }
             }
             Ok(())
@@ -123,7 +147,7 @@ pub(super) fn private(handle: HANDLE) -> Result<(), SavedCustodyError> {
             cleanup_failed = true;
         }
         if cleanup_failed {
-            return Err(unresolved());
+            return Err(refuse("query-release-uncertain"));
         }
         outcome
     }

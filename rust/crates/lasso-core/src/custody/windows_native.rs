@@ -492,7 +492,18 @@ impl Owner {
         }
         let index = self.add(handle)?;
         if create || self.parent == Some(parent) {
-            security_check::private(self.handle(index)?)?;
+            if let Err(error) = security_check::private(self.handle(index)?) {
+                #[cfg(test)]
+                eprintln!(
+                    "TUI_PRIVATE_OBJECT={}",
+                    if create {
+                        "created-in-call"
+                    } else {
+                        "existing-open"
+                    }
+                );
+                return Err(error);
+            }
         }
         if (self.handles[index]
             .identity
@@ -538,13 +549,25 @@ impl Owner {
     }
     fn validate(&mut self) -> Result<(), SavedCustodyError> {
         if let Some(parent) = self.parent {
-            security_check::private(self.handle(parent)?)?;
+            if let Err(error) = security_check::private(self.handle(parent)?) {
+                #[cfg(test)]
+                eprintln!("TUI_PRIVATE_OBJECT=held-directory");
+                return Err(error);
+            }
         }
         if let Some(custody) = self.custody {
-            security_check::private(self.handle(custody)?)?;
+            if let Err(error) = security_check::private(self.handle(custody)?) {
+                #[cfg(test)]
+                eprintln!("TUI_PRIVATE_OBJECT=held-custody");
+                return Err(error);
+            }
         }
         if let Some(record) = self.record_index {
-            security_check::private(self.handle(record)?)?;
+            if let Err(error) = security_check::private(self.handle(record)?) {
+                #[cfg(test)]
+                eprintln!("TUI_PRIVATE_OBJECT=held-record");
+                return Err(error);
+            }
         }
         for i in 0..self.links.len() {
             let link = &self.links[i];

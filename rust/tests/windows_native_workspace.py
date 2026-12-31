@@ -53,7 +53,7 @@ def checked(args, *, cwd=REPO / 'rust', timeout=2400):
     stage = ('compile' if '--no-run' in args else 'doctest' if '--doc' in args else
              'test-list' if '--list' in args else 'selected-test' if '--exact' in args else 'workspace-tests')
     LAST.clear()
-    LAST.update(stage=stage, compilerCodes=[], failedSelected=[], failedNative=[], otherFailures=False, genericError=False, outputHash=None)
+    LAST.update(stage=stage, compilerCodes=[], failedSelected=[], failedNative=[], otherFailures=False, privateRefusals=[], privateObjects=[], genericError=False, outputHash=None)
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     raw = result.stdout + b'\n' + result.stderr
     LAST['outputHash'] = hashlib.sha256(raw).hexdigest()
@@ -64,6 +64,12 @@ def checked(args, *, cwd=REPO / 'rust', timeout=2400):
     failed = set(re.findall(r'test ([A-Za-z0-9_:]+) \.\.\. FAILED', text))
     LAST['failedNative'] = sorted(name for name in failed if name.startswith(('custody::windows_native::', 'durable::windows_tests::')))[:64]
     LAST['otherFailures'] = any(name not in LAST['failedNative'] for name in failed)
+    refusal_allowed = {'token-open', 'token-query', 'token-information', 'token-user-invalid', 'query-access-denied', 'query-failed',
+                       'descriptor-invalid', 'owner-mismatch', 'null-dacl', 'acl-invalid', 'ace-query',
+                       'ace-unsupported', 'ace-sid-invalid', 'foreign-sensitive-grant', 'query-release-uncertain'}
+    object_allowed = {'created-in-call', 'existing-open', 'held-directory', 'held-custody', 'held-record'}
+    LAST['privateRefusals'] = sorted(set(re.findall(r'TUI_PRIVATE_REFUSAL=([a-z-]+)', text)) & refusal_allowed)
+    LAST['privateObjects'] = sorted(set(re.findall(r'TUI_PRIVATE_OBJECT=([a-z-]+)', text)) & object_allowed)
     LAST['genericError'] = 'error:' in text or 'FAILED' in text
     require(result.returncode == 0 and len(result.stdout) <= 64 * 1024 * 1024
             and len(result.stderr) <= 16 * 1024 * 1024, 'test command')
@@ -141,7 +147,8 @@ if __name__ == '__main__':
         diagnostic = dict(qualified=False, scope='windows-native-workspace-failure', reason=reason,
                           stage=LAST.get('stage', 'setup'), compilerCodes=LAST.get('compilerCodes', []),
                           failedSelected=LAST.get('failedSelected', []), failedNative=LAST.get('failedNative', []),
-                          otherFailures=LAST.get('otherFailures', False), genericError=LAST.get('genericError', False),
+                          otherFailures=LAST.get('otherFailures', False), privateRefusals=LAST.get('privateRefusals', []),
+                          privateObjects=LAST.get('privateObjects', []), genericError=LAST.get('genericError', False),
                           outputHash=LAST.get('outputHash'), fixtureDisposition='ephemeral-not-exported')
         destination = os.environ.get('RUNNER_TEMP')
         if destination:

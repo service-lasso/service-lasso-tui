@@ -94,14 +94,14 @@ func TestGetTrustCertificatesFallsBackAndTreatsMissingAsUnavailable(t *testing.T
 		case "/api/v1/trust/certificates":
 			w.WriteHeader(http.StatusNotFound)
 		case "/api/operator/v2/certificates":
-			_ = json.NewEncoder(w).Encode([]any{map[string]any{"id": "legacy", "name": "Legacy Cert", "kind": "ca", "fingerprint": "1234567890abcdef"}})
+			_ = json.NewEncoder(w).Encode(map[string]any{"contractVersion": "2", "data": map[string]any{"rows": []any{map[string]any{"kind": "authority", "status": "valid", "days": 42, "algorithm": "RSA"}}}})
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
 	}))
 	result, err := client.GetTrustCertificates(context.Background())
 	if err != nil || !result.Available || len(result.Certificates) != 1 ||
-		result.Certificates[0].Name != "Legacy Cert" || result.Certificates[0].Kind != "TLS CA" {
+		result.Certificates[0].Kind != "TLS CA" {
 		t.Fatalf("legacy certificate fallback failed: %+v %v", result, err)
 	}
 	if !reflect.DeepEqual(paths, []string{"/api/v1/trust/certificates", "/api/operator/v2/certificates"}) {

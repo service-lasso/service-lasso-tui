@@ -148,7 +148,7 @@ func normalizeTrustKind(raw string) string {
 	switch normalized {
 	case "publisher":
 		return "Publisher"
-	case "tls_ca", "ca", "root_ca", "tls_root_ca":
+	case "tls_ca", "ca", "root_ca", "tls_root_ca", "authority":
 		return "TLS CA"
 	case "tls_leaf", "leaf":
 		return "TLS Leaf"
@@ -186,6 +186,9 @@ func decodeTrustRows(raw []byte, keys ...string) ([]map[string]json.RawMessage, 
 	var wrapper map[string]json.RawMessage
 	if err := json.Unmarshal(trimmed, &wrapper); err != nil {
 		return nil, err
+	}
+	if data, ok := wrapper["data"]; ok {
+		return decodeTrustRows(data, keys...)
 	}
 	for _, key := range keys {
 		value, ok := wrapper[key]

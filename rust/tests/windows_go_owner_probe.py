@@ -21,7 +21,7 @@ def require(value, reason):
         raise ValueError(reason)
 
 
-def owner_classes(paths):
+def owner_classes(paths, require_go_acl=False):
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     security = ctypes.WinDLL('advapi32', use_last_error=True)
     handle = wintypes.HANDLE
@@ -43,6 +43,8 @@ def owner_classes(paths):
     security.GetSecurityInfo.argtypes = [handle, ctypes.c_int, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
                                          ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p,
                                          ctypes.POINTER(ctypes.c_void_p)]
+    security.ConvertSecurityDescriptorToStringSecurityDescriptorW.argtypes = [ctypes.c_void_p, wintypes.DWORD,
+        wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.DWORD)]
     security.GetSecurityDescriptorLength.argtypes = [ctypes.c_void_p]
     security.GetSecurityDescriptorLength.restype = wintypes.DWORD
     security.EqualSid.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
@@ -84,6 +86,14 @@ def owner_classes(paths):
                 status = security.GetSecurityInfo(file, 1, 1 | 4, ctypes.byref(owner), None,
                                                   ctypes.byref(dacl), None, ctypes.byref(descriptor))
                 require(status == 0 and owner.value and descriptor.value, 'object owner')
+                if require_go_acl:
+                    rendered = ctypes.c_void_p()
+                    require(security.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                        descriptor, 1, 4, ctypes.byref(rendered), None) != 0 and rendered.value, 'Go descriptor')
+                    try:
+                        require(ctypes.wstring_at(rendered) == 'D:P(A;;FA;;;SY)(A;;FA;;;OW)', 'Go descriptor')
+                    finally:
+                        require(not kernel.LocalFree(rendered), 'descriptor release')
                 size = security.GetSecurityDescriptorLength(descriptor)
                 require(0 < size <= 65536, 'descriptor bounds')
                 result[label] = classify(owner)
@@ -94,6 +104,27 @@ def owner_classes(paths):
                     require(not kernel.LocalFree(descriptor), 'descriptor release')
                 require(kernel.CloseHandle(file) != 0, 'object release')
         return result, evidence
+    finally:
+        require(kernel.CloseHandle(token) != 0, 'token release')
+
+
+def parent_token_id():
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    security = ctypes.WinDLL('advapi32', use_last_error=True)
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    security.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    security.GetTokenInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    token = wintypes.HANDLE()
+    require(security.OpenProcessToken(kernel.GetCurrentProcess(), 8, ctypes.byref(token)) != 0, 'token')
+    try:
+        size = wintypes.DWORD()
+        security.GetTokenInformation(token, 10, None, 0, ctypes.byref(size))
+        require(8 <= size.value <= 65536, 'token information')
+        data = ctypes.create_string_buffer(size.value)
+        require(security.GetTokenInformation(token, 10, data, size, ctypes.byref(size)) != 0, 'token information')
+        low, high = (ctypes.c_uint32 * 2).from_buffer(data)
+        return f'{high:08x}{low:08x}'
     finally:
         require(kernel.CloseHandle(token) != 0, 'token release')
 
@@ -165,6 +196,31 @@ def main():
         require(before == {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}
                 and names == sorted(path.name for path in directory.iterdir()) and owners == owners_after
                 and evidence == evidence_after, 'Go state preservation')
+        controlled = root / 'controlled'
+        controlled.mkdir()
+        (controlled / '.owner-probe').write_bytes(b'generated-go-owner-probe-v1')
+        parent_before, _ = owner_classes({})
+        parent_id = parent_token_id()
+        controlled_env = dict(child_env, TUI374_GO_OWNER_ROOT=str(controlled), TUI374_CONTROLLED_OWNER='1',
+                              TUI374_PARENT_TOKEN_ID=parent_id)
+        controlled_output = run_owned([str(reference), '-test.run=^TestNativeGoOwnerProbe$', '-test.v'], controlled_env, controlled)
+        require(b'GO_OWNER_PROBE_OK' in controlled_output and b'CONTROLLED_OWNER_ISOLATED' in controlled_output, 'controlled Go owner probe')
+        parent_after, _ = owner_classes({})
+        require(parent_token_id() == parent_id and parent_before == parent_after, 'parent token unchanged')
+        controlled_dir = controlled / 'service-lasso-tui'
+        controlled_files = dict(custody=controlled_dir / 'operation-reconciliation.json.custody',
+                                record=controlled_dir / 'operation-reconciliation.json')
+        controlled_owners, controlled_evidence = owner_classes(dict(directory=controlled_dir, **controlled_files), require_go_acl=True)
+        require(all(controlled_owners[name] == 'current-user' for name in controlled_files | {'directory': None}), 'controlled object owner')
+        controlled_before = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in controlled_files.items()}
+        controlled_names = sorted(path.name for path in controlled_dir.iterdir())
+        controlled_rust_output = run_owned([str(rust), str(controlled)], controlled_env, controlled)
+        require(json.loads(controlled_rust_output) == {'admission': 'accepted'}, 'controlled Rust admission')
+        controlled_owners_after, controlled_evidence_after = owner_classes(dict(directory=controlled_dir, **controlled_files), require_go_acl=True)
+        require(controlled_before == {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in controlled_files.items()}
+                and controlled_names == sorted(path.name for path in controlled_dir.iterdir())
+                and controlled_owners == controlled_owners_after and controlled_evidence == controlled_evidence_after,
+                'controlled state preservation')
         require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO, text=True), 'source drift')
         require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip() == revision, 'source identity')
         digest = hashlib.sha256(reference.read_bytes()).hexdigest()
@@ -176,7 +232,10 @@ def main():
                               rustAdmission=admission['admission'], recordAndCustodyBytesUnchanged=True,
                               directoryNamesUnchanged=True, ownerClassesUnchanged=True,
                               observedIdentitiesUnchanged=True, observedDescriptorsUnchanged=True,
-                              goJobEmpty=True, rustJobEmpty=True, fixtureDisposition='removed-after-success'), separators=(',', ':')))
+                              goJobEmpty=True, rustJobEmpty=True, controlledOwnerChoice='accepted',
+                              controlledGoJobEmpty=True, controlledRustJobEmpty=True,
+                              controlledOwnerAndGoDaclVerified=True, controlledParentUnchanged=True,
+                              controlledOrdinarySessionCoverage=False, fixtureDisposition='removed-after-success'), separators=(',', ':')))
     finally:
         pass
 
@@ -188,7 +247,8 @@ if __name__ == '__main__':
         allowed = {'target', 'source identity', 'source drift', 'reference build', 'Go owner probe', 'Rust probe build',
                    'Rust probe image', 'Rust admission', 'owner admission', 'Go state preservation', 'owned helper', 'token',
                    'token information', 'token identity', 'object handle', 'object identity', 'object owner',
-                   'descriptor bounds', 'descriptor release',
+                   'descriptor bounds', 'descriptor release', 'Go descriptor', 'controlled Go owner probe',
+                   'parent token unchanged', 'controlled object owner', 'controlled Rust admission', 'controlled state preservation',
                    'object release', 'token release', 'native Windows interpreter required', 'emulated or wrong native host',
                    'native Rust host required', 'native Go host required', 'native machine projection',
                    'PE image required', 'PE header required', 'native PE machine required'}

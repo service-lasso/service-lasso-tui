@@ -67,7 +67,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-durable-failure-${{ matrix.target }}
-          path: ${{ runner.temp }}/workspace-failure.json
+          path: |
+            ${{ runner.temp }}/workspace-failure.json
+            ${{ runner.temp }}/interop-failure.json
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -19,6 +19,10 @@ func TestRustCustodyInterop(t *testing.T) {
 	if err != nil || string(marker) != "generated-tui374-native-owner-v1" {
 		t.Fatal("owned fixture required")
 	}
+	if os.Getenv("TUI374_CONTROLLED_OWNER") != "1" {
+		t.Fatal("controlled owner fixture required")
+	}
+	controlledOwner(t)
 	mode := os.Getenv("TUI374_INTEROP_MODE")
 	store, err := acquireOperationStore(filepath.Join(root, "operation-reconciliation.json"))
 	if mode == "busy" {

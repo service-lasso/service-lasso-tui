@@ -11,6 +11,9 @@ import threading
 import sys
 
 from windows_native_arch import native, image
+from windows_owned_job import OwnedJob
+from windows_go_owner_probe import parent_token_id, owner_classes, run_owned
+from windows_generated_private import create as private_create
 
 REPO = Path(__file__).resolve().parents[2]
 MARKER = b'generated-tui374-native-owner-v1'
@@ -52,8 +55,9 @@ def checked(args, **kwargs):
 
 class Held:
     def __init__(self, args, env):
-        self.proc = subprocess.Popen(args, env=env, stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.job = OwnedJob(args, env=env, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.proc = self.job.process
         self.lines, self.queue = [], queue.Queue()
         def consume():
             while line := self.proc.stdout.readline(65537):
@@ -78,13 +82,17 @@ class Held:
         self.proc.stdin.flush()
         self.proc.stdin.close()
         require(self.proc.wait(timeout=20) == 0, 'positive helper release')
+        self.job.wait_empty([], 20)
+        self.job.close()
+        self.job = None
         self.thread.join(timeout=5)
         require(not self.thread.is_alive() and marker in b''.join(self.lines), 'release receipt')
         self.proc.stdout.close()
 
     def close(self):
-        if self.proc.poll() is None:
-            self.proc.kill()
+        if self.job is not None:
+            self.job.abort([])
+            self.job = None
         self.proc.wait(timeout=10)
         if not self.proc.stdin.closed:
             self.proc.stdin.close()
@@ -115,7 +123,9 @@ def main():
         overlay = root / 'overlay.json'
         overlay.write_text(json.dumps({'Replace': {
             str(REPO / 'internal/app/zz_rust_custody_interop_test.go'):
-            str(REPO / 'rust/tests/fixtures/custody_interop.go.txt')}}))
+            str(REPO / 'rust/tests/fixtures/custody_interop.go.txt'),
+            str(REPO / 'internal/app/zz_rust_owner_probe_test.go'):
+            str(REPO / 'rust/tests/fixtures/go_owner_probe.go.txt')}}))
         reference = root / 'go-reference.exe'
         checked(['go', 'test', '-mod=readonly', '-overlay', str(overlay), '-c', '-o', str(reference),
                  './internal/app'], cwd=REPO, env=dict(os.environ, GOOS='windows', GOARCH=go_arch,
@@ -139,24 +149,30 @@ def main():
             image(executable, target)
         # Native children have neither a Go toolchain nor ambient credentials.
         base = {k: os.environ[k] for k in ['SystemRoot', 'WINDIR'] if k in os.environ}
+        (root / '.owned-private-root').write_bytes(b'generated-private-root-v1')
         (root / 'appdata').mkdir()
+        parent_id = parent_token_id()
+        parent_before, _ = owner_classes({})
         base.update(PATH='', TEMP=str(root), TMP=str(root), HOME=str(root),
                     USERPROFILE=str(root), APPDATA=str(root / 'appdata'))
         def fixture(name, raw=None):
             directory = root / name
-            directory.mkdir()
+            private_create(root, directory)
+            (directory / '.owned-private-root').write_bytes(b'generated-private-root-v1')
             (directory / '.owned-custody-fixture').write_bytes(MARKER)
             if raw is not None:
-                (directory / 'operation-reconciliation.json').write_bytes(raw)
+                private_create(directory, directory / 'operation-reconciliation.json', raw)
                 (directory / 'expected-record').write_bytes(raw)
             return directory
         def go(directory, mode, absent=False):
             env = dict(base, TUI374_INTEROP_ROOT=str(directory), TUI374_INTEROP_MODE=mode,
-                       TUI374_INTEROP_ABSENT='1' if absent else '0')
+                       TUI374_INTEROP_ABSENT='1' if absent else '0',
+                       TUI374_CONTROLLED_OWNER='1', TUI374_PARENT_TOKEN_ID=parent_id)
             return [reference, '-test.run=^TestRustCustodyInterop$', '-test.v'], env
         def go_once(directory, mode, absent=False):
             args, env = go(directory, mode, absent)
-            out = checked(args, env=env, input=b'')
+            out = run_owned(args, env, directory)
+            require(b'CONTROLLED_OWNER_ISOLATED' in out, 'controlled Go owner')
             require((b'CUSTODY-BUSY' if mode == 'busy' else b'CUSTODY-RELEASED') in out,
                     'actual Go reference receipt')
         def rust_hold(directory, mode):
@@ -176,7 +192,8 @@ def main():
                 held = Held(args, env)
                 try:
                     held.expect(lambda line: line == b'CUSTODY-HELD')
-                    require(json.loads(checked([rust, directory, 'busy'], env=base)) == {'busy': True},
+                    require(b'CONTROLLED_OWNER_ISOLATED' in b''.join(held.lines), 'controlled Go owner')
+                    require(json.loads(run_owned([rust, directory, 'busy'], base, directory)) == {'busy': True},
                             'actual Rust exclusion refusal')
                     held.release(b'CUSTODY-RELEASED')
                 finally:
@@ -207,19 +224,22 @@ def main():
         clear = root / 'guarded-clear'
         clear.mkdir()
         (clear / '.owned-publication').write_bytes(b'generated-publication-v1')
-        out = checked([tests[0], '--exact',
+        out = run_owned([str(tests[0]), '--exact',
                        'custody::windows_native::preparation::publication::tests::child_guarded_clear',
-                       '--nocapture', '--test-threads=1'], env=dict(base,
-                       TUI374_WINDOWS_CLEAR_ROOT=str(clear), TUI374_WINDOWS_CLEAR_MODE='fresh'))
+                       '--nocapture', '--test-threads=1'], dict(base,
+                       TUI374_WINDOWS_CLEAR_ROOT=str(clear), TUI374_WINDOWS_CLEAR_MODE='fresh'), clear)
         require(b'1 passed' in out, 'actual SDK guarded clear helper')
         directory = clear / 'service-lasso-tui'
         (directory / '.owned-custody-fixture').write_bytes(MARKER)
         go_once(directory, 'read', absent=True)
-        passed = True
+        parent_after, _ = owner_classes({})
+        require(parent_id == parent_token_id() and parent_before == parent_after, 'parent token unchanged')
         require(source() == revision, 'source drift')
+        passed = True
         print(json.dumps(dict(host='windows-' + target, sourceRevision=revision, qualified=False, scope='generated-storage-interop',
                               rustToGo=3, goToRust=1, rollbackToGo=2, mutualExclusion=True, guardedClearToGo=True,
-                              nativeHelperPathEmpty=True, nativeUI=False, fixtureDisposition="removed-after-success",
+                              nativeHelperPathEmpty=True, nativeUI=False, controlledOwnerChoice=True,
+                              ordinarySessionCoverage=False, fixtureDisposition="removed-after-success",
                               helperHashes={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                             for p in [reference, rust, Path(tests[0])]})))
     finally:
@@ -230,4 +250,22 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except BaseException as exc:
+        allowed = {'target', 'source revision', 'source identity', 'source drift', 'owned helper command failed',
+                   'exact native Rust example executable', 'exact native SDK test executable', 'controlled Go owner',
+                   'actual Go reference receipt', 'actual Rust exclusion refusal', 'exact Rust replacement bytes',
+                   'exact restored rollback preimage', 'exact Go publication bytes', 'actual SDK guarded clear helper',
+                   'parent token unchanged', 'positive helper release', 'release receipt', 'owned helper',
+                   'private token', 'private descriptor', 'private directory create', 'private file create',
+                   'generated root required'}
+        reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else type(exc).__name__
+        if reason not in allowed and reason not in {'OSError', 'TimeoutExpired', 'Empty', 'JSONDecodeError'}:
+            reason = 'other'
+        diagnostic = dict(qualified=False, scope='generated-storage-interop-failure', reason=reason,
+                          fixtureDisposition='ephemeral-not-exported' if _evidence_dir else 'not-created')
+        if os.environ.get('RUNNER_TEMP'):
+            (Path(os.environ['RUNNER_TEMP']) / 'interop-failure.json').write_text(json.dumps(diagnostic), encoding='utf-8')
+        print(json.dumps(diagnostic), file=sys.stderr)
+        raise SystemExit(1)

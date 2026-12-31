@@ -75,6 +75,8 @@ def main():
             binaries[name] = path
     require(set(binaries) == set(SELECTED) and hashes, 'test executable selection')
     checked(command)
+    doctests = checked(['cargo', '+stable', 'test', '--locked', '--workspace', '--doc', '--target', TRIPLES[target]])
+    require(b'test result: ok. 9 passed; 0 failed; 0 ignored;' in doctests, 'required doctest result')
     for name, selected in SELECTED.items():
         executable = binaries[name]
         listed = checked([str(executable), '--list'], timeout=60).decode('utf-8').splitlines()
@@ -88,7 +90,7 @@ def main():
     require(source() == revision, 'source drift')
     print(json.dumps(dict(qualified=False, scope='windows-native-generated-workspace', host=target,
                           sourceRevision=revision, rustHost=TRIPLES[target], verifiedPeImages=len(hashes),
-                          driverTests=len(SELECTED['lasso_core']), adapterTests=len(SELECTED['service-lasso-tui-rs']),
+                          driverTests=len(SELECTED['lasso_core']), adapterTests=len(SELECTED['service-lasso-tui-rs']), docTests=9,
                           testImageHashes=sorted(hashes.values()), nativeUI=False), separators=(',', ':')))
 
 
@@ -98,7 +100,7 @@ if __name__ == '__main__':
     except BaseException as exc:
         allowed = {'target', 'source identity', 'source drift', 'test command', 'test image location',
                    'test executable ambiguity', 'test executable selection', 'required test missing',
-                   'required test result', 'test image drift', 'native Windows interpreter required',
+                   'required test result', 'required doctest result', 'test image drift', 'native Windows interpreter required',
                    'emulated or wrong native host', 'native Rust host required', 'native Go host required',
                    'native machine projection', 'PE image required', 'PE header required', 'native PE machine required'}
         reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else type(exc).__name__

@@ -505,3 +505,15 @@ record through the native Rust adapter after the entire Go job exits. Preserve a
 parallel stock-token elevated-owner refusal control. Label this controlled
 owner-choice evidence separately; it does not establish ordinary non-elevated
 session coverage or justify repairing or admitting a foreign-owned legacy store.
+
+**WIN-STORE-2 local volume admission.** Before opening a configured store,
+reject relative paths, UNC and Windows device or verbatim namespaces, and
+volumes reported as remote, unknown or unavailable. Admit only ordinary local
+fixed or removable drive roots before the existing NTFS and held-handle checks;
+then require a successfully completed device-information query on the held root
+showing a local disk filesystem before any relative open or creation. Retain the
+query buffers and owner on uncertain completion. Namespace rejection is pre-I/O;
+a drive remapping race may still open the root, but no relative operation or
+mutation is allowed before held-root validation. Native tests exercise namespace
+classification without opening those paths and retain fail-closed volume-type
+controls. This does not qualify roaming-profile or network-backed stores.

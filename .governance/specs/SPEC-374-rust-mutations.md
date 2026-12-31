@@ -427,3 +427,35 @@ returns unchanged only after readback. Preserve that classification through
 journal/disposal/release errors without treating it as confirmed settlement or a
 service-operation effect. Keep Windows production UI disabled and require native
 success/uncertainty controls before adoption.
+
+### Windows durable-store production integration · WIN-STORE-1..5
+
+- **WIN-STORE-1 · Reconciled primitives.** Integrate the reviewed dormant
+  Windows replacement driver and test-only shared-store adapter from #393
+  `331a22d62f52a0087544a1c4a06f5bf5632b216f` and #394
+  `04ab879d417081844691e65c204a69747463271e` by narrow attributed changes on
+  current develop. Preserve intervening develop functionality and both source
+  branches. Actual Windows x64 driver/adapter and unchanged-Go interop receipts
+  are historical prerequisite evidence, not production or ARM64 qualification.
+- **WIN-STORE-2 · Native custody.** Production Windows configuration selection
+  must use the established Go-compatible location and record format, private
+  native owner, parent/file exclusions and original held identity. Validate
+  owner, DACL, no reparse or foreign alias, first-run creation and existing
+  records. No unchecked filesystem fallback, live migration, weakened refusal,
+  implicit deletion or path-based trust replaces native ownership.
+- **WIN-STORE-3 · Effect and cleanup.** Consume the same admitted owner through
+  execute and publication, preserve uncertain effects and failed release without
+  retry or invented metadata, and enable exact typed permit-guarded clear and
+  V2 migration only with the existing freshness and identity contracts. Preserve
+  foreign, malformed, stale, substituted and indeterminate data and evidence.
+- **WIN-STORE-4 · Compatibility and crash.** On genuine native Windows x64 and
+  ARM64, verify first-run, held exclusion, publication/reopen, crash/reopen,
+  original Go interoperability in both directions, replacement/rollback,
+  guarded clear, migration, ambiguity and ACL/owner refusals. Observe complete
+  owned process exit before reopen; PID or delay alone is not proof.
+- **WIN-STORE-5 · Installed keyboard.** Use the actual installed Rust client,
+  verified Core images and real ConPTY keyboard at 80×24 and 120×36 to prove
+  selected service, available reload, exact confirmation, one execute, durable
+  readback, recovery and no replay. Keep Core #2740 and any unexercised matrix
+  gaps open until exact-source native receipts pass; no product release or
+  publication follows from this prerequisite.

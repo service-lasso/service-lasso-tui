@@ -60,6 +60,14 @@ jobs:
         run: |
           python -B rust/tests/windows_custody_interop.py ${{ matrix.target }} | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/windows-interop.json"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain closed workspace failure categories
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-durable-failure-${{ matrix.target }}
+          path: ${{ runner.temp }}/workspace-failure.json
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-durable-interop-${{ matrix.target }}

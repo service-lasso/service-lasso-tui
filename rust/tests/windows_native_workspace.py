@@ -9,6 +9,7 @@ import sys
 from windows_native_arch import image, native
 
 REPO = Path(__file__).resolve().parents[2]
+LAST = {}
 TRIPLES = {'x64': 'x86_64-pc-windows-msvc', 'arm64': 'aarch64-pc-windows-msvc'}
 DRIVER = 'custody::windows_native::preparation::driver::tests::'
 ADAPTER = 'durable::windows_tests::'
@@ -49,7 +50,21 @@ def source():
 
 
 def checked(args, *, cwd=REPO / 'rust', timeout=2400):
+    stage = ('compile' if '--no-run' in args else 'doctest' if '--doc' in args else
+             'test-list' if '--list' in args else 'selected-test' if '--exact' in args else 'workspace-tests')
+    LAST.clear()
+    LAST.update(stage=stage, compilerCodes=[], failedSelected=[], failedNative=[], otherFailures=False, genericError=False, outputHash=None)
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+    raw = result.stdout + b'\n' + result.stderr
+    LAST['outputHash'] = hashlib.sha256(raw).hexdigest()
+    text = raw.decode('utf-8', 'replace')
+    LAST['compilerCodes'] = sorted(set(re.findall(r'error\[(E[0-9]{4})\]', text)))[:16]
+    known = [name for group in SELECTED.values() for name in group]
+    LAST['failedSelected'] = sorted(name for name in known if re.search(r'test ' + re.escape(name) + r' \.\.\. FAILED', text))
+    failed = set(re.findall(r'test ([A-Za-z0-9_:]+) \.\.\. FAILED', text))
+    LAST['failedNative'] = sorted(name for name in failed if name.startswith(('custody::windows_native::', 'durable::windows_tests::')))[:64]
+    LAST['otherFailures'] = any(name not in LAST['failedNative'] for name in failed)
+    LAST['genericError'] = 'error:' in text or 'FAILED' in text
     require(result.returncode == 0 and len(result.stdout) <= 64 * 1024 * 1024
             and len(result.stderr) <= 16 * 1024 * 1024, 'test command')
     return result.stdout
@@ -123,5 +138,13 @@ if __name__ == '__main__':
         reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else type(exc).__name__
         if reason not in allowed and reason not in {'OSError', 'TimeoutExpired', 'KeyError'}:
             reason = 'other'
-        print(json.dumps(dict(qualified=False, scope='windows-native-workspace-failure', reason=reason)), file=sys.stderr)
+        diagnostic = dict(qualified=False, scope='windows-native-workspace-failure', reason=reason,
+                          stage=LAST.get('stage', 'setup'), compilerCodes=LAST.get('compilerCodes', []),
+                          failedSelected=LAST.get('failedSelected', []), failedNative=LAST.get('failedNative', []),
+                          otherFailures=LAST.get('otherFailures', False), genericError=LAST.get('genericError', False),
+                          outputHash=LAST.get('outputHash'), fixtureDisposition='ephemeral-not-exported')
+        destination = os.environ.get('RUNNER_TEMP')
+        if destination:
+            (Path(destination) / 'workspace-failure.json').write_text(json.dumps(diagnostic), encoding='utf-8')
+        print(json.dumps(diagnostic), file=sys.stderr)
         raise SystemExit(1)

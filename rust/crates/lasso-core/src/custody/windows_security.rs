@@ -656,6 +656,9 @@ mod tests {
         assert!(super::super::local_device(&info(7, 0)));
         assert!(super::super::local_device(&info(8, 0)));
         assert!(!super::super::local_device(&info(7, 0x10)));
+        assert!(!super::super::local_device(&info(7, 0x1000)));
+        assert!(!super::super::local_device(&info(7, 0x2000)));
+        assert!(!super::super::local_device(&info(7, 0x0008_0000)));
         assert!(!super::super::local_device(&info(0x14, 0)));
     }
     #[test]

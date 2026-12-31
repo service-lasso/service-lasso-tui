@@ -91,7 +91,9 @@ struct VolumeQuery {
 // Native arguments remain boxed in the original owner until positive completion.
 unsafe impl Send for VolumeQuery {}
 fn local_device(info: &DeviceInformation) -> bool {
-    matches!(info.device_type, 7 | 8) && info.characteristics & 0x10 == 0
+    // Remote, redirected-terminal, WebDAV and virtual-SMB devices deny local custody.
+    const NONLOCAL: u32 = 0x10 | 0x1000 | 0x2000 | 0x0008_0000;
+    matches!(info.device_type, 7 | 8) && info.characteristics & NONLOCAL == 0
 }
 fn local_volume_type(kind: u32) -> bool {
     // DRIVE_REMOVABLE and DRIVE_FIXED only; reject remote, unknown and errors.

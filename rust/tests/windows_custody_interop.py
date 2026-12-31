@@ -98,6 +98,16 @@ def main():
     require(len(sys.argv) <= 2 and (len(sys.argv) == 1 or sys.argv[1] in ['x64', 'arm64']), 'target')
     target = sys.argv[1] if len(sys.argv) == 2 else 'x64'
     go_arch = native(target)
+    expected = os.environ.get('TEST_SOURCE_SHA')
+    def source():
+        revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True, timeout=15).strip()
+        require(len(revision) == 40 and all(c in '0123456789abcdef' for c in revision), 'source revision')
+        if expected is not None:
+            require(revision == expected, 'source identity')
+            dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO, text=True, timeout=20)
+            require(not dirty, 'source drift')
+        return revision
+    revision = source()
     root = Path(tempfile.mkdtemp(prefix='tui374-owned-interop-')).resolve()
     passed = False
     _evidence_dir = root
@@ -206,8 +216,7 @@ def main():
         (directory / '.owned-custody-fixture').write_bytes(MARKER)
         go_once(directory, 'read', absent=True)
         passed = True
-        revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True, timeout=15).strip()
-        require(len(revision) == 40 and all(c in '0123456789abcdef' for c in revision), 'source revision')
+        require(source() == revision, 'source drift')
         print(json.dumps(dict(host='windows-' + target, sourceRevision=revision, qualified=False, scope='generated-storage-interop',
                               rustToGo=3, goToRust=1, rollbackToGo=2, mutualExclusion=True, guardedClearToGo=True,
                               nativeHelperPathEmpty=True, nativeUI=False, fixtureDisposition="removed-after-success",

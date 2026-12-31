@@ -1,0 +1,108 @@
+"""Exact-source native workspace test custody; outputs closed evidence only."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from windows_native_arch import image, native
+
+REPO = Path(__file__).resolve().parents[2]
+TRIPLES = {'x64': 'x86_64-pc-windows-msvc', 'arm64': 'aarch64-pc-windows-msvc'}
+DRIVER = 'custody::windows_native::preparation::driver::tests::'
+ADAPTER = 'durable::windows_tests::'
+SELECTED = {
+    'lasso_core': [DRIVER + name for name in (
+        'native_driver_publishes_absent_v2_and_v3_once_and_reopens_current_record',
+        'native_driver_refuses_clear_and_previously_settled_manual_intent',
+        'native_driver_refuses_manual_capture_without_reusing_its_success',
+        'zero_selection_and_wrong_role_cannot_supply_native_driver_completion',
+        'native_driver_caches_actual_success_reported_error_without_retry_or_release')],
+    'service-lasso-tui-rs': [ADAPTER + name for name in (
+        'public_windows_configuration_never_admits_a_store_in_this_stage',
+        'native_shared_store_first_absence_publication_exclusion_and_reopen',
+        'acknowledged_metadata_requires_the_original_held_admission',
+        'lost_acknowledgement_retains_exclusion_without_inventing_a_root',
+        'new_saved_metadata_is_observed_before_admission_and_never_overwritten',
+        'actual_stale_preimage_failure_retains_acknowledged_root_and_foreign_bytes',
+        'malformed_saved_bytes_remain_private_and_untouched')],
+}
+
+
+def require(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+
+def source():
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True, timeout=20).strip()
+    require(revision == os.environ['TEST_SOURCE_SHA'], 'source identity')
+    dirty = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO, text=True, timeout=20)
+    require(not dirty, 'source drift')
+    return revision
+
+
+def checked(args, *, cwd=REPO / 'rust', timeout=2400):
+    result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+    require(result.returncode == 0 and len(result.stdout) <= 64 * 1024 * 1024
+            and len(result.stderr) <= 16 * 1024 * 1024, 'test command')
+    return result.stdout
+
+
+def main():
+    require(len(sys.argv) == 2 and sys.argv[1] in TRIPLES, 'target')
+    target = sys.argv[1]
+    native(target)
+    revision = source()
+    target_root = Path(os.environ['CARGO_TARGET_DIR'])
+    target_root.mkdir(parents=True, exist_ok=True)
+    target_root = target_root.resolve(strict=True)
+    command = ['cargo', '+stable', 'test', '--locked', '--workspace', '--tests', '--target', TRIPLES[target]]
+    artifacts = checked(command + ['--no-run', '--message-format=json'])
+    binaries = {}
+    hashes = {}
+    for line in artifacts.splitlines():
+        row = json.loads(line)
+        if row.get('reason') != 'compiler-artifact' or not row.get('executable'):
+            continue
+        path = Path(row['executable']).resolve(strict=True)
+        require(path.is_relative_to(target_root), 'test image location')
+        image(path, target)
+        hashes[str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
+        name = row['target']['name']
+        if row['profile']['test'] and name in SELECTED:
+            require(name not in binaries, 'test executable ambiguity')
+            binaries[name] = path
+    require(set(binaries) == set(SELECTED) and hashes, 'test executable selection')
+    checked(command)
+    for name, selected in SELECTED.items():
+        executable = binaries[name]
+        listed = checked([str(executable), '--list'], timeout=60).decode('utf-8').splitlines()
+        available = {line[:-6] for line in listed if line.endswith(': test')}
+        require(all(test in available for test in selected), 'required test missing')
+        for test in selected:
+            output = checked([str(executable), '--exact', test, '--test-threads=1'], timeout=300).decode('utf-8')
+            require('test result: ok. 1 passed; 0 failed; 0 ignored;' in output, 'required test result')
+    require(all(hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest for path, digest in hashes.items()),
+            'test image drift')
+    require(source() == revision, 'source drift')
+    print(json.dumps(dict(qualified=False, scope='windows-native-generated-workspace', host=target,
+                          sourceRevision=revision, rustHost=TRIPLES[target], verifiedPeImages=len(hashes),
+                          driverTests=len(SELECTED['lasso_core']), adapterTests=len(SELECTED['service-lasso-tui-rs']),
+                          testImageHashes=sorted(hashes.values()), nativeUI=False), separators=(',', ':')))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except BaseException as exc:
+        allowed = {'target', 'source identity', 'source drift', 'test command', 'test image location',
+                   'test executable ambiguity', 'test executable selection', 'required test missing',
+                   'required test result', 'test image drift', 'native Windows interpreter required',
+                   'emulated or wrong native host', 'native Rust host required', 'native Go host required',
+                   'native machine projection', 'PE image required', 'PE header required', 'native PE machine required'}
+        reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else type(exc).__name__
+        if reason not in allowed and reason not in {'OSError', 'TimeoutExpired', 'KeyError'}:
+            reason = 'other'
+        print(json.dumps(dict(qualified=False, scope='windows-native-workspace-failure', reason=reason)), file=sys.stderr)
+        raise SystemExit(1)

@@ -23,6 +23,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
+      TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
     steps:
@@ -49,9 +50,11 @@ jobs:
         run: python -B rust/tests/test_windows_native_arch.py
       - name: Verify native host and toolchains
         run: python -B -c "import sys;sys.path.insert(0,'rust/tests');from windows_native_arch import native;native('${{ matrix.target }}')"
-      - name: Run native workspace and dormant adapter tests
-        working-directory: rust
-        run: cargo +stable test --locked --workspace
+      - name: Verify and run exact native workspace and adapter tests
+        shell: pwsh
+        run: |
+          python -B rust/tests/windows_native_workspace.py ${{ matrix.target }} | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/windows-workspace.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify unchanged Go interoperability on this host
         shell: pwsh
         run: |
@@ -60,6 +63,8 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-durable-interop-${{ matrix.target }}
-          path: ${{ runner.temp }}/windows-interop.json
+          path: |
+            ${{ runner.temp }}/windows-workspace.json
+            ${{ runner.temp }}/windows-interop.json
           if-no-files-found: error
           retention-days: 14

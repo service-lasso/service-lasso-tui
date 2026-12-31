@@ -322,6 +322,29 @@ fn native_shared_store_clear_consumes_fresh_exact_root_permit() {
 }
 
 #[test]
+fn child_refuses_crashed_publication() {
+    let Ok(root) = std::env::var("TUI374_CRASH_ROOT") else {
+        return;
+    };
+    let directory = PathBuf::from(root);
+    assert!(directory.starts_with(std::env::temp_dir()));
+    assert_eq!(
+        fs::read(directory.join(".owned-custody-fixture")).unwrap(),
+        b"generated-tui374-native-owner-v1"
+    );
+    assert!(
+        directory
+            .join("operation-reconciliation.json.publication")
+            .is_dir()
+    );
+    let store = Shared::owned_fixture(directory);
+    assert!(store.blocked());
+    assert!(store.pending().is_none());
+    assert!(store.admit().is_err());
+    println!("CRASHED_PUBLICATION_BLOCKED");
+}
+
+#[test]
 fn native_shared_store_never_clears_unknown_root() {
     let fixture = Fixture::new();
     let directory = fixture.directory();

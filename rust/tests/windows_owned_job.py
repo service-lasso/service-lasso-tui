@@ -134,6 +134,19 @@ class OwnedJob:
             time.sleep(.02)
         raise ValueError("owned job did not become empty")
 
+    def terminate_observed_holder(self, timeout=15):
+        # A deliberate crash control requires a live original and a successful
+        # job termination, not merely an already-empty job.
+        if self.process.poll() is not None or self.active() == 0:
+            raise ValueError("owned crash holder not live")
+        code = 0x374
+        if not terminate(self.handle, code):
+            failure()
+        if self.process.wait(timeout=timeout) != code:
+            raise ValueError("owned crash exit mismatch")
+        self.wait_empty([], timeout)
+        self.close()
+
     def abort(self, handles, timeout=15):
         # The unnamed job received only this suspended, controller-created
         # root and its descendants. Forced cleanup never counts as a pass.

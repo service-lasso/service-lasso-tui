@@ -152,9 +152,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         reader.close()?;
         reader.close()?;
-    } else if mode == "prepare" || mode == "publish" || mode == "rollback" {
+    } else if matches!(
+        mode.as_str(),
+        "prepare" | "publish" | "rollback" | "crash-captured" | "crash-applied"
+    ) {
         let existing = reader.record().is_some();
-        if mode == "rollback" && !existing {
+        if matches!(
+            mode.as_str(),
+            "rollback" | "crash-captured" | "crash-applied"
+        ) && !existing
+        {
             return Err("existing rollback preimage required".into());
         }
         let replacement = br#"{"version":3,"operationId":"planned-owned-root","serviceId":"app","actionId":"service_start","context":{"instanceBinding":"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","workspaceBinding":"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","actorBinding":"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","clientBinding":"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}"#;
@@ -171,7 +178,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             if existing {
                 prepared.capture_existing_record()?;
+                if mode == "crash-captured" {
+                    println!("{{\"captured\":true,\"replacementApplied\":false}}");
+                    std::io::stdout().flush()?;
+                    std::io::stdin().read_exact(&mut stop)?;
+                    return Err("crash fixture must be terminated".into());
+                }
                 prepared.apply_captured_replacement()?;
+                if mode == "crash-applied" {
+                    println!("{{\"captured\":true,\"replacementApplied\":true}}");
+                    std::io::stdout().flush()?;
+                    std::io::stdin().read_exact(&mut stop)?;
+                    return Err("crash fixture must be terminated".into());
+                }
                 if mode == "rollback" {
                     prepared.capture_inserted_for_rollback()?;
                     prepared.restore_original_after_rollback_capture()?;

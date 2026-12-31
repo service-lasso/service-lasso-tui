@@ -144,8 +144,15 @@ def main():
                  if json.loads(line).get('reason') == 'compiler-artifact'
                  and json.loads(line).get('executable')]
         require(len(tests) == 1, 'exact native SDK test executable')
+        tui_artifacts = checked(['cargo', '+stable', 'test', '--locked', '-p', 'service-lasso-tui-rs',
+                                 '--bin', 'service-lasso-tui-rs', '--no-run', '--message-format=json'], cwd=REPO / 'rust')
+        tui_tests = [json.loads(line)['executable'] for line in tui_artifacts.splitlines()
+                     if json.loads(line).get('reason') == 'compiler-artifact'
+                     and json.loads(line).get('target', {}).get('name') == 'service-lasso-tui-rs'
+                     and json.loads(line).get('executable')]
+        require(len(tui_tests) == 1, 'exact native TUI test executable')
         rust = Path(examples[0])
-        for executable in (reference, rust, Path(tests[0])):
+        for executable in (reference, rust, Path(tests[0]), Path(tui_tests[0])):
             image(executable, target)
         # Native children have neither a Go toolchain nor ambient credentials.
         base = {k: os.environ[k] for k in ['SystemRoot', 'WINDIR'] if k in os.environ}
@@ -221,6 +228,63 @@ def main():
         rust_hold(directory, 'record-read')
         rust_hold(directory, 'prepare')
         go_once(directory, 'read')
+        # Deliberately terminate only the owned, already-observed read holder.
+        # Job emptiness and the original process exit precede every reopen.
+        crash_raw = record('crash-reader-root')
+        directory = fixture('crash-reader', crash_raw)
+        held = Held([rust, directory, 'record-read'], base)
+        try:
+            held.expect(lambda line: json.loads(line) == {'recordPresent': True, 'publicationQualified': False})
+            held.job.terminate_observed_holder()
+            held.job = None
+        finally:
+            held.close()
+        require((directory / 'operation-reconciliation.json').read_bytes() == crash_raw, 'crashed reader preimage')
+        go_once(directory, 'read')
+        rust_hold(directory, 'record-read')
+        for phase in ('crash-captured', 'crash-applied'):
+            crash_raw = record('crash-write-root')
+            directory = fixture(phase, crash_raw)
+            held = Held([rust, directory, phase], base)
+            try:
+                held.expect(lambda line: json.loads(line) == {'prepared': True, 'recordApplied': False})
+                held.proc.stdin.write(b'x')
+                held.proc.stdin.flush()
+                held.expect(lambda line: json.loads(line) == {'captured': True, 'replacementApplied': phase == 'crash-applied'})
+                held.job.terminate_observed_holder()
+                held.job = None
+            finally:
+                held.close()
+            marker = directory / 'operation-reconciliation.json.publication'
+            require(marker.is_dir(), 'crash publication marker')
+            def frozen():
+                result = {}
+                for path in directory.rglob('*'):
+                    require(not (path.lstat().st_file_attributes & 0x400), 'crash fixture links')
+                    name = str(path.relative_to(directory))
+                    if path.is_file():
+                        result[name] = ('file', hashlib.sha256(path.read_bytes()).hexdigest())
+                    elif path.is_dir():
+                        result[name] = ('directory', None)
+                    else:
+                        raise ValueError('crash fixture type')
+                return result
+            before = frozen()
+            captured_hashes = [entry[1] for name, entry in before.items()
+                               if entry[0] == 'file' and name.startswith('.operation-reconciliation-')
+                               and '/' not in name and '\\' not in name]
+            require(hashlib.sha256(crash_raw).hexdigest() in captured_hashes, 'crash original preserved')
+            current = directory / 'operation-reconciliation.json'
+            if phase == 'crash-captured':
+                require(not current.exists(), 'crash capture namespace')
+            else:
+                require(current.read_bytes() == record('planned-owned-root'), 'crash replacement bytes')
+            require(json.loads(run_owned([rust, directory, 'busy'], base, directory)) == {'busy': True}, 'crash reopen refused')
+            out = run_owned([tui_tests[0], '--exact', 'durable::windows_tests::child_refuses_crashed_publication',
+                             '--nocapture'], dict(base, TUI374_CRASH_ROOT=str(directory)), directory)
+            require(b'CRASHED_PUBLICATION_BLOCKED' in out and b'1 passed; 0 failed; 0 ignored;' in out,
+                    'crash reducer blocked')
+            require(marker.is_dir() and frozen() == before, 'crash fixture unchanged')
         clear = root / 'guarded-clear'
         clear.mkdir()
         (clear / '.owned-publication').write_bytes(b'generated-publication-v1')
@@ -239,9 +303,12 @@ def main():
         print(json.dumps(dict(host='windows-' + target, sourceRevision=revision, qualified=False, scope='generated-storage-interop',
                               rustToGo=3, goToRust=1, rollbackToGo=2, mutualExclusion=True, guardedClearToGo=True,
                               nativeHelperPathEmpty=True, nativeUI=False, controlledOwnerChoice=True,
+                              crashedReaderReopen=True, crashDuringWrite=True,
+                              crashWritePhases=['captured', 'replacement-applied'],
+                              crashRefusedWithoutRepair=True, crashedReducerBlocked=True, crashHttpReplayTested=False,
                               ordinarySessionCoverage=False, fixtureDisposition="removed-after-success",
                               helperHashes={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                                            for p in [reference, rust, Path(tests[0])]})))
+                                            for p in [reference, rust, Path(tests[0]), Path(tui_tests[0])]})))
     finally:
         if passed:
             shutil.rmtree(root)
@@ -254,10 +321,11 @@ if __name__ == '__main__':
         main()
     except BaseException as exc:
         allowed = {'target', 'source revision', 'source identity', 'source drift', 'owned helper command failed',
-                   'exact native Rust example executable', 'exact native SDK test executable', 'controlled Go owner',
+                   'exact native Rust example executable', 'exact native SDK test executable', 'exact native TUI test executable', 'controlled Go owner',
                    'actual Go reference receipt', 'actual Rust exclusion refusal', 'exact Rust replacement bytes',
                    'exact restored rollback preimage', 'exact Go publication bytes', 'actual SDK guarded clear helper',
-                   'parent token unchanged', 'positive helper release', 'release receipt', 'owned helper',
+                   'parent token unchanged', 'crashed reader preimage', 'crash publication marker', 'crash fixture links', 'crash fixture type',
+                   'crash original preserved', 'crash reducer blocked', 'crash capture namespace', 'crash replacement bytes', 'crash reopen refused', 'crash fixture unchanged', 'owned crash holder not live', 'owned crash exit mismatch', 'positive helper release', 'release receipt', 'owned helper',
                    'private token', 'private descriptor', 'private directory create', 'private file create',
                    'generated root required'}
         reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else type(exc).__name__

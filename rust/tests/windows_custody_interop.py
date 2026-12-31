@@ -19,6 +19,8 @@ REPO = Path(__file__).resolve().parents[2]
 MARKER = b'generated-tui374-native-owner-v1'
 _evidence_dir = None
 _evidence_next = 0
+SCENARIO = 'setup'
+PHASE = 'setup'
 LEGACY = b'{ "version":2,"operationId":"legacy-root","connectionName":"profile","reconciliationContext":"slrc1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }'
 
 
@@ -163,6 +165,9 @@ def main():
         base.update(PATH='', TEMP=str(root), TMP=str(root), HOME=str(root),
                     USERPROFILE=str(root), APPDATA=str(root / 'appdata'))
         def fixture(name, raw=None):
+            global SCENARIO, PHASE
+            SCENARIO = name
+            PHASE = 'fixture'
             directory = root / name
             private_create(root, directory)
             (directory / '.owned-private-root').write_bytes(b'generated-private-root-v1')
@@ -177,12 +182,16 @@ def main():
                        TUI374_CONTROLLED_OWNER='1', TUI374_PARENT_TOKEN_ID=parent_id)
             return [reference, '-test.run=^TestRustCustodyInterop$', '-test.v'], env
         def go_once(directory, mode, absent=False):
+            global PHASE
+            PHASE = 'go-' + mode
             args, env = go(directory, mode, absent)
-            out = run_owned(args, env, directory)
+            out = run_owned(args, env, directory, controlled=True)
             require(b'CONTROLLED_OWNER_ISOLATED' in out, 'controlled Go owner')
             require((b'CUSTODY-BUSY' if mode == 'busy' else b'CUSTODY-RELEASED') in out,
                     'actual Go reference receipt')
         def rust_hold(directory, mode):
+            global PHASE
+            PHASE = 'rust-' + mode
             held = Held([rust, directory, mode], base)
             try:
                 held.expect(lambda line: json.loads(line) == (
@@ -195,11 +204,13 @@ def main():
         for name, initial in [('absent', None), ('legacy', LEGACY), ('v3', record('go-owned-root'))]:
             directory = fixture(name, initial)
             if initial is not None:
+                PHASE = 'go-hold'
                 args, env = go(directory, 'hold')
                 held = Held(args, env)
                 try:
                     held.expect(lambda line: line == b'CUSTODY-HELD')
                     require(b'CONTROLLED_OWNER_ISOLATED' in b''.join(held.lines), 'controlled Go owner')
+                    PHASE = 'rust-busy'
                     require(json.loads(run_owned([rust, directory, 'busy'], base, directory)) == {'busy': True},
                             'actual Rust exclusion refusal')
                     held.release(b'CUSTODY-RELEASED')
@@ -232,6 +243,7 @@ def main():
         # Job emptiness and the original process exit precede every reopen.
         crash_raw = record('crash-reader-root')
         directory = fixture('crash-reader', crash_raw)
+        PHASE = 'crash-reader-hold'
         held = Held([rust, directory, 'record-read'], base)
         try:
             held.expect(lambda line: json.loads(line) == {'recordPresent': True, 'publicationQualified': False})
@@ -245,6 +257,7 @@ def main():
         for phase in ('crash-captured', 'crash-applied'):
             crash_raw = record('crash-write-root')
             directory = fixture(phase, crash_raw)
+            PHASE = 'crash-writer-hold'
             held = Held([rust, directory, phase], base)
             try:
                 held.expect(lambda line: json.loads(line) == {'prepared': True, 'recordApplied': False})
@@ -255,6 +268,7 @@ def main():
                 held.job = None
             finally:
                 held.close()
+            PHASE = 'crash-snapshot'
             marker = directory / 'operation-reconciliation.json.publication'
             require(marker.is_dir(), 'crash publication marker')
             def frozen():
@@ -279,12 +293,16 @@ def main():
                 require(not current.exists(), 'crash capture namespace')
             else:
                 require(current.read_bytes() == record('planned-owned-root'), 'crash replacement bytes')
+            PHASE = 'crash-reopen'
             require(json.loads(run_owned([rust, directory, 'busy'], base, directory)) == {'busy': True}, 'crash reopen refused')
+            PHASE = 'crash-reducer'
             out = run_owned([tui_tests[0], '--exact', 'durable::windows_tests::child_refuses_crashed_publication',
                              '--nocapture'], dict(base, TUI374_CRASH_ROOT=str(directory)), directory)
             require(b'CRASHED_PUBLICATION_BLOCKED' in out and b'1 passed; 0 failed; 0 ignored;' in out,
                     'crash reducer blocked')
             require(marker.is_dir() and frozen() == before, 'crash fixture unchanged')
+        SCENARIO = 'guarded-clear'
+        PHASE = 'guarded-clear'
         clear = root / 'guarded-clear'
         clear.mkdir()
         (clear / '.owned-publication').write_bytes(b'generated-publication-v1')
@@ -327,12 +345,21 @@ if __name__ == '__main__':
                    'parent token unchanged', 'crashed reader preimage', 'crash publication marker', 'crash fixture links', 'crash fixture type',
                    'crash original preserved', 'crash reducer blocked', 'crash capture namespace', 'crash replacement bytes', 'crash reopen refused', 'crash fixture unchanged', 'owned crash holder not live', 'owned crash exit mismatch', 'positive helper release', 'release receipt', 'owned helper',
                    'private token', 'private descriptor', 'private directory create', 'private file create',
-                   'generated root required'}
+                   'generated root required', 'controlled isolation unavailable', 'controlled token unavailable',
+                   'controlled owner choice unavailable', 'controlled owner mismatch', 'controlled owner unavailable',
+                   'controlled statistics unavailable', 'controlled user unavailable', 'controlled helper failure',
+                   'Go custody unavailable', 'Go exclusion bypassed', 'Go reference mismatch'}
         reason = str(exc) if isinstance(exc, ValueError) and str(exc) in allowed else type(exc).__name__
         if reason not in allowed and reason not in {'OSError', 'TimeoutExpired', 'Empty', 'JSONDecodeError'}:
             reason = 'other'
+        scenarios = {'setup', 'absent', 'legacy', 'v3', 'rollback-legacy', 'rollback-v3', 'go-published',
+                     'crash-reader', 'crash-captured', 'crash-applied', 'guarded-clear'}
+        phases = {'setup', 'fixture', 'crash-reader-hold', 'crash-writer-hold', 'crash-snapshot',
+                  'crash-reopen', 'crash-reducer', 'go-busy', 'go-hold', 'go-read', 'go-publish', 'rust-publish', 'rust-rollback',
+                  'rust-prepare', 'rust-record-read', 'rust-busy', 'guarded-clear'}
         diagnostic = dict(qualified=False, scope='generated-storage-interop-failure', reason=reason,
-                          fixtureDisposition='ephemeral-not-exported' if _evidence_dir else 'not-created')
+                          scenario=SCENARIO if SCENARIO in scenarios else 'other',
+                          phase=PHASE if PHASE in phases else 'other', fixtureDisposition='ephemeral-not-exported' if _evidence_dir else 'not-created')
         if os.environ.get('RUNNER_TEMP'):
             (Path(os.environ['RUNNER_TEMP']) / 'interop-failure.json').write_text(json.dumps(diagnostic), encoding='utf-8')
         print(json.dumps(diagnostic), file=sys.stderr)

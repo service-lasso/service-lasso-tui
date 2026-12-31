@@ -129,10 +129,25 @@ def parent_token_id():
         require(kernel.CloseHandle(token) != 0, 'token release')
 
 
-def run_owned(argv, env, cwd):
+def run_owned(argv, env, cwd, controlled=False):
     job = OwnedJob(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         stdout, stderr = job.process.communicate(timeout=90)
+        if controlled and job.process.returncode != 0:
+            bounded = stdout[:65536] + stderr[:65536]
+            reasons = {
+                b'fixture token isolation unavailable': 'controlled isolation unavailable',
+                b'fixture token unavailable': 'controlled token unavailable',
+                b'fixture owner choice unavailable': 'controlled owner choice unavailable',
+                b'fixture owner mismatch': 'controlled owner mismatch',
+                b'fixture owner unavailable': 'controlled owner unavailable',
+                b'token statistics unavailable': 'controlled statistics unavailable',
+                b'token user unavailable': 'controlled user unavailable',
+                b'native Go custody unavailable': 'Go custody unavailable',
+                b'foreign original exclusion was bypassed': 'Go exclusion bypassed',
+                b'exact reference read mismatch': 'Go reference mismatch',
+            }
+            raise ValueError(next((reason for marker, reason in reasons.items() if marker in bounded), 'controlled helper failure'))
         require(job.process.returncode == 0 and len(stdout) <= 65536 and len(stderr) <= 65536, 'owned helper')
         job.wait_empty([], 20)
         job.close(); job = None
@@ -196,6 +211,15 @@ def main():
         require(before == {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}
                 and names == sorted(path.name for path in directory.iterdir()) and owners == owners_after
                 and evidence == evidence_after, 'Go state preservation')
+        require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO, text=True), 'source drift')
+        require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip() == revision, 'source identity')
+        stock_receipt = dict(qualified=False, scope='unchanged-go-stock-owner-control', host=target,
+                             sourceRevision=revision, ownerClasses=owners, rustAdmission=admission['admission'],
+                             recordAndCustodyBytesUnchanged=True, directoryNamesUnchanged=True,
+                             ownerClassesUnchanged=True, observedIdentitiesUnchanged=True,
+                             observedDescriptorsUnchanged=True, goJobEmpty=True, rustJobEmpty=True,
+                             fixtureDisposition='ephemeral-not-exported')
+        (Path(os.environ['RUNNER_TEMP']) / 'go-owner-stock.json').write_text(json.dumps(stock_receipt), encoding='utf-8')
         controlled = root / 'controlled'
         controlled.mkdir()
         (controlled / '.owner-probe').write_bytes(b'generated-go-owner-probe-v1')
@@ -203,7 +227,7 @@ def main():
         parent_id = parent_token_id()
         controlled_env = dict(child_env, TUI374_GO_OWNER_ROOT=str(controlled), TUI374_CONTROLLED_OWNER='1',
                               TUI374_PARENT_TOKEN_ID=parent_id)
-        controlled_output = run_owned([str(reference), '-test.run=^TestNativeGoOwnerProbe$', '-test.v'], controlled_env, controlled)
+        controlled_output = run_owned([str(reference), '-test.run=^TestNativeGoOwnerProbe$', '-test.v'], controlled_env, controlled, controlled=True)
         require(b'GO_OWNER_PROBE_OK' in controlled_output and b'CONTROLLED_OWNER_ISOLATED' in controlled_output, 'controlled Go owner probe')
         parent_after, _ = owner_classes({})
         require(parent_token_id() == parent_id and parent_before == parent_after, 'parent token unchanged')
@@ -248,6 +272,10 @@ if __name__ == '__main__':
                    'Rust probe image', 'Rust admission', 'owner admission', 'Go state preservation', 'owned helper', 'token',
                    'token information', 'token identity', 'object handle', 'object identity', 'object owner',
                    'descriptor bounds', 'descriptor release', 'Go descriptor', 'controlled Go owner probe',
+                   'controlled isolation unavailable', 'controlled token unavailable', 'controlled owner choice unavailable',
+                   'controlled owner mismatch', 'controlled owner unavailable', 'controlled statistics unavailable',
+                   'controlled user unavailable', 'controlled helper failure', 'Go custody unavailable',
+                   'Go exclusion bypassed', 'Go reference mismatch',
                    'parent token unchanged', 'controlled object owner', 'controlled Rust admission', 'controlled state preservation',
                    'object release', 'token release', 'native Windows interpreter required', 'emulated or wrong native host',
                    'native Rust host required', 'native Go host required', 'native machine projection',

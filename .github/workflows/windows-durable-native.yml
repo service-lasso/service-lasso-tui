@@ -25,10 +25,13 @@ jobs:
     env:
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_TARGET_DIR: ${{ runner.temp }}/tui-native-target
-      GOCACHE: ${{ runner.temp }}/go-build-cache
-      GOMODCACHE: ${{ runner.temp }}/go-module-cache
     steps:
+      - name: Configure isolated build directories
+        shell: pwsh
+        run: |
+          "CARGO_TARGET_DIR=$env:RUNNER_TEMP/tui-native-target" >> $env:GITHUB_ENV
+          "GOCACHE=$env:RUNNER_TEMP/go-build-cache" >> $env:GITHUB_ENV
+          "GOMODCACHE=$env:RUNNER_TEMP/go-module-cache" >> $env:GITHUB_ENV
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}

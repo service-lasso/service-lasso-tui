@@ -478,6 +478,8 @@ func serviceFooterLabel(key, help string) string {
 		return "L " + strings.ToLower(rest)
 	case "d":
 		return "D " + strings.ToLower(rest)
+	case "a":
+		return "A " + strings.ToLower(rest)
 	case "f5":
 		return "F5 " + strings.ToLower(rest)
 	case "esc":
@@ -512,6 +514,10 @@ func (m operatorModel) serviceFooterLabels() (map[string]string, string) {
 					if label := serviceFooterLabel(lower, binding.Help); label != "" {
 						labels[lower] = label
 					}
+				}
+			case "a":
+				if key == "A" && binding.Help == "A Approve publisher" {
+					labels["approve"] = "A approve"
 				}
 			case "c":
 				if key == "C" && binding.Help == "C cancel" {
@@ -605,6 +611,7 @@ func (m operatorModel) serviceFooterParts(width int) ([]string, string) {
 	}
 	add("l", 3)
 	add("d", 2)
+	add("approve", 5)
 	add("tab", 4)
 	add("f5", 4)
 	add("esc", 5)

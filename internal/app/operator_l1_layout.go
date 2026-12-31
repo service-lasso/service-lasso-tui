@@ -371,6 +371,9 @@ func (m operatorModel) l1NoticeLines(width int) []string {
 	if m.warning != "" {
 		out = append(out, m.l1WrappedNotice(m.warningLineText(), warn, width)...)
 	}
+	if m.approvalNotice != "" {
+		out = append(out, m.l1WrappedNotice("Approval: "+m.approvalNotice, operatorPlainStyle.Foreground(operatorGreen), width)...)
+	}
 	if m.custodyWarning != "" {
 		out = append(out, m.l1WrappedNotice("Storage custody: "+m.custodyWarning, warn, width)...)
 	}
@@ -462,6 +465,9 @@ func (m operatorModel) operatorL1ListView() string {
 	}
 	link := m.l1LinkState()
 	hints, help := m.l1FooterHints(link)
+	if m.securityTrustAvailableView() {
+		return m.operatorSecurityTrustView()
+	}
 
 	if m.discovery == nil {
 		lines := m.l1ConnectingLines(stackLinkConnecting, contentWidth, nil)

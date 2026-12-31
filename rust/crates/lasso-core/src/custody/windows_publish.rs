@@ -850,9 +850,9 @@ mod tests {
     fn existing_metadata_refuses_absent_apply_and_can_settle_unchanged() {
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let raw = replacement();
-        fs::write(directory.join(RECORD), &raw).unwrap();
+        private_fixture::write(directory.join(RECORD), &raw);
         let mut intent = WindowsPreparedRecord::prepare(&directory, Some(&raw), &raw).unwrap();
         assert!(intent.apply_absent_replacement().is_err());
         assert!(intent.owner().unwrap().renames.is_empty());
@@ -1013,10 +1013,10 @@ mod tests {
         );
         let mode = std::env::var("TUI374_WINDOWS_CAPTURE_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let raw = legacy();
         let metadata = directory.join(RECORD);
-        fs::write(&metadata, &raw).unwrap();
+        private_fixture::write(&metadata, &raw);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement()).unwrap();
         assert!(fs::rename(&metadata, directory.join("other-name")).is_err());
@@ -1110,9 +1110,9 @@ mod tests {
         );
         let mode = std::env::var("TUI374_WINDOWS_REPLACE_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let raw = legacy();
-        fs::write(directory.join(RECORD), &raw).unwrap();
+        private_fixture::write(directory.join(RECORD), &raw);
         let replacement = replacement();
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement).unwrap();
@@ -1204,10 +1204,10 @@ mod tests {
         for existing in [false, true] {
             let root = fixture();
             let directory = root.join("service-lasso-tui");
-            fs::create_dir(&directory).unwrap();
+            private_fixture::create_dir(&directory);
             let raw = legacy();
             if existing {
-                fs::write(directory.join(RECORD), &raw).unwrap();
+                private_fixture::write(directory.join(RECORD), &raw);
             }
             let mut intent = WindowsPreparedRecord::prepare(
                 &directory,
@@ -1232,10 +1232,10 @@ mod tests {
     fn native_existing_replacement_disposal_then_settlement_reopens_exact_v3() {
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let original = legacy();
         let replacement = replacement();
-        fs::write(directory.join(RECORD), &original).unwrap();
+        private_fixture::write(directory.join(RECORD), &original);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement).unwrap();
         assert!(intent.dispose_replaced_original().is_err());
@@ -1306,9 +1306,9 @@ mod tests {
             b"generated-publication-v1"
         );
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let raw = legacy();
-        fs::write(directory.join(RECORD), &raw).unwrap();
+        private_fixture::write(directory.join(RECORD), &raw);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement()).unwrap();
         intent.capture_existing_record().unwrap();
@@ -1386,9 +1386,9 @@ mod tests {
         );
         let mode = std::env::var("TUI374_WINDOWS_RESTORE_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let raw = legacy();
-        fs::write(directory.join(RECORD), &raw).unwrap();
+        private_fixture::write(directory.join(RECORD), &raw);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&raw), &replacement()).unwrap();
         assert!(intent.restore_unapplied_capture().is_err());
@@ -1486,8 +1486,8 @@ mod tests {
         for raw in [legacy(), replacement()] {
             let root = fixture();
             let directory = root.join("service-lasso-tui");
-            fs::create_dir(&directory).unwrap();
-            fs::write(directory.join(RECORD), &raw).unwrap();
+            private_fixture::create_dir(&directory);
+            private_fixture::write(directory.join(RECORD), &raw);
             assert!(WindowsPreparedRecord::prepare_clear(&directory, b"malformed").is_err());
             let mut intent = WindowsPreparedRecord::prepare_clear(&directory, &raw).unwrap();
             assert!(intent.clearing && intent.replacement.is_empty());
@@ -1531,9 +1531,9 @@ mod tests {
         );
         let mode = std::env::var("TUI374_WINDOWS_CLEAR_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let raw = replacement();
-        fs::write(directory.join(RECORD), &raw).unwrap();
+        private_fixture::write(directory.join(RECORD), &raw);
         let client =
             crate::Client::new("http://127.0.0.1:1", "PRIVATE-GENERATED-CREDENTIAL").unwrap();
         let mut metadata: Value = serde_json::from_slice(&raw).unwrap();
@@ -1732,10 +1732,10 @@ mod tests {
         );
         let mode = std::env::var("TUI374_WINDOWS_ROLLBACK_CAPTURE_MODE").unwrap();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let original = legacy();
         let replacement = replacement();
-        fs::write(directory.join(RECORD), &original).unwrap();
+        private_fixture::write(directory.join(RECORD), &original);
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement).unwrap();
         assert!(intent.capture_inserted_for_rollback().is_err());

@@ -64,9 +64,9 @@ mod tests {
         for original in [None, Some(legacy()), Some(replacement.clone())] {
             let root = fixture();
             let directory = root.join("service-lasso-tui");
-            fs::create_dir(&directory).unwrap();
+            private_fixture::create_dir(&directory);
             if let Some(raw) = &original {
-                fs::write(directory.join(RECORD), raw).unwrap();
+                private_fixture::write(directory.join(RECORD), raw);
             }
             let mut intent =
                 WindowsPreparedRecord::prepare(&directory, original.as_deref(), &replacement)
@@ -98,9 +98,9 @@ mod tests {
     fn native_driver_refuses_clear_and_previously_settled_manual_intent() {
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let original = legacy();
-        fs::write(directory.join(RECORD), &original).unwrap();
+        private_fixture::write(directory.join(RECORD), &original);
         let mut clear = WindowsPreparedRecord::prepare_clear(&directory, &original).unwrap();
         assert!(clear.publish_replacement().is_err());
         assert_eq!(fs::read(directory.join(RECORD)).unwrap(), original);
@@ -120,9 +120,9 @@ mod tests {
     fn native_driver_refuses_manual_capture_without_reusing_its_success() {
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let original = legacy();
-        fs::write(directory.join(RECORD), &original).unwrap();
+        private_fixture::write(directory.join(RECORD), &original);
         let mut manual =
             WindowsPreparedRecord::prepare(&directory, Some(&original), &replacement()).unwrap();
         manual.capture_existing_record().unwrap();
@@ -152,10 +152,10 @@ mod tests {
         let mode = std::env::var("TUI374_WINDOWS_DRIVER_MODE").unwrap();
         assert!(matches!(mode.as_str(), "absent" | "existing" | "release"));
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let original = (mode == "existing").then(legacy);
         if let Some(raw) = &original {
-            fs::write(directory.join(RECORD), raw).unwrap();
+            private_fixture::write(directory.join(RECORD), raw);
         }
         let mut intent =
             WindowsPreparedRecord::prepare(&directory, original.as_deref(), &replacement())

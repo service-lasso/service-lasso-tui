@@ -1,0 +1,42 @@
+// Test-only overlay invoking the unchanged Go native store on generated input.
+package app
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestNativeGoOwnerProbe(t *testing.T) {
+	root := os.Getenv("TUI374_GO_OWNER_ROOT")
+	if root == "" {
+		t.Skip("generated owner diagnostic only")
+	}
+	marker, err := os.ReadFile(filepath.Join(root, ".owner-probe"))
+	if err != nil || string(marker) != "generated-go-owner-probe-v1" {
+		t.Fatal("generated fixture required")
+	}
+	target := filepath.Join(root, "service-lasso-tui", "operation-reconciliation.json")
+	store, err := acquireOperationStore(target)
+	if err != nil {
+		t.Fatal("native Go store unavailable")
+	}
+	raw, err := store.read()
+	if err != nil || len(raw) != 0 {
+		t.Fatal("fresh store was not empty")
+	}
+	record := []byte(`{"version":3,"operationId":"owner-probe","serviceId":"app","actionId":"service_start","context":{"instanceBinding":"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","workspaceBinding":"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","actorBinding":"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","clientBinding":"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}`)
+	if err := store.publish(record); err != nil {
+		t.Fatal("native Go publication failed")
+	}
+	if err := store.close(); err != nil {
+		t.Fatal("native Go release failed")
+	}
+	observed, err := os.ReadFile(target)
+	if err != nil || !bytes.Equal(observed, record) {
+		t.Fatal("generated record mismatch")
+	}
+	fmt.Println("GO_OWNER_PROBE_OK")
+}

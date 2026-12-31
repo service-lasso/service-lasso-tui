@@ -30,6 +30,9 @@ use windows_sys::{
         System::IO::IO_STATUS_BLOCK,
     },
 };
+#[cfg(test)]
+#[path = "../../../../tests/windows_private_fixture.rs"]
+mod private_fixture;
 #[path = "windows_security.rs"]
 mod security_check;
 const READ_CONTROL: u32 = 0x0002_0000;
@@ -1237,8 +1240,8 @@ mod tests {
         for raw in [v2, v3] {
             let root = fixture();
             let directory = root.join("service-lasso-tui");
-            fs::create_dir(&directory).unwrap();
-            fs::write(directory.join("operation-reconciliation.json"), &raw).unwrap();
+            private_fixture::create_dir(&directory);
+            private_fixture::write(directory.join("operation-reconciliation.json"), &raw);
             let mut record = WindowsSavedRecord::open(&directory).unwrap();
             assert_eq!(record.record().unwrap().original_record_bytes(), raw);
             record.close().unwrap();
@@ -1248,7 +1251,9 @@ mod tests {
                 raw
             );
             assert_eq!(fs::read(directory.join(CUSTODY)).unwrap(), b"");
-            fs::create_dir(directory.join("operation-reconciliation.json.publication")).unwrap();
+            private_fixture::create_dir(
+                directory.join("operation-reconciliation.json.publication"),
+            );
             assert!(WindowsSavedRecord::open(&directory).is_err());
             assert_eq!(
                 fs::read(directory.join("operation-reconciliation.json")).unwrap(),
@@ -1258,8 +1263,8 @@ mod tests {
         }
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
-        fs::write(directory.join("operation-reconciliation.json"), b"{partial").unwrap();
+        private_fixture::create_dir(&directory);
+        private_fixture::write(directory.join("operation-reconciliation.json"), b"{partial");
         let error = WindowsSavedRecord::open(&directory).unwrap_err();
         assert!(
             error
@@ -1295,7 +1300,7 @@ mod tests {
                 .exists()
         );
         let metadata = directory.join("operation-reconciliation.json");
-        fs::write(&metadata, b"foreign-not-read").unwrap();
+        private_fixture::write(&metadata, b"foreign-not-read");
         assert!(record.admit_absent_write().is_err());
         assert_eq!(fs::read(&metadata).unwrap(), b"foreign-not-read");
         record.close().unwrap();
@@ -1318,7 +1323,7 @@ mod tests {
     fn native_saved_record_reparse_target_is_never_read_or_rewritten() {
         let root = fixture();
         let directory = root.join("service-lasso-tui");
-        fs::create_dir(&directory).unwrap();
+        private_fixture::create_dir(&directory);
         let foreign = root.join("foreign-record");
         fs::write(&foreign, b"foreign-sentinel").unwrap();
         std::os::windows::fs::symlink_file(

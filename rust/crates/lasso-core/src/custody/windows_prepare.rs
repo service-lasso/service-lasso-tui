@@ -581,10 +581,10 @@ mod tests {
         for original in [None, Some(v2), Some(v3.clone())] {
             let root = fixture();
             let directory = root.join("service-lasso-tui");
-            fs::create_dir(&directory).unwrap();
+            private_fixture::create_dir(&directory);
             let metadata = directory.join(RECORD);
             if let Some(raw) = &original {
-                fs::write(&metadata, raw).unwrap();
+                private_fixture::write(&metadata, raw);
             }
             let reader = WindowsSavedRecord::open(&directory).unwrap();
             let mut intent = WindowsPreparedRecord::prepare_held(reader, &v3).unwrap();

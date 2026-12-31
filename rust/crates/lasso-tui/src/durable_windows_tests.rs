@@ -1,6 +1,8 @@
 //! Generated native Windows reducer proof. Public configuration stays unavailable.
 use super::*;
 use std::fs;
+#[path = "../../../tests/windows_private_fixture.rs"]
+mod private_fixture;
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
@@ -106,11 +108,10 @@ fn new_saved_metadata_is_observed_before_admission_and_never_overwritten() {
     let directory = fixture.directory();
     let store = Shared::owned_fixture(directory.clone());
     let foreign = foreign();
-    fs::write(
+    private_fixture::write(
         directory.join("operation-reconciliation.json"),
         foreign.original_record_bytes(),
-    )
-    .unwrap();
+    );
     assert!(store.admit().is_err());
     assert!(store.pending().unwrap().same_owner(&foreign));
     store.accepted(metadata());
@@ -130,11 +131,10 @@ fn actual_stale_preimage_failure_retains_acknowledged_root_and_foreign_bytes() {
     store.admit().unwrap();
     let foreign = foreign();
     // Deliberate generated namespace drift, not a cooperative writer claim.
-    fs::write(
+    private_fixture::write(
         directory.join("operation-reconciliation.json"),
         foreign.original_record_bytes(),
-    )
-    .unwrap();
+    );
     store.accepted(metadata());
     assert!(store.blocked());
     let state = store.0.lock().unwrap();
@@ -158,9 +158,9 @@ fn actual_stale_preimage_failure_retains_acknowledged_root_and_foreign_bytes() {
 fn malformed_saved_bytes_remain_private_and_untouched() {
     let fixture = Fixture::new();
     let directory = fixture.directory();
-    fs::create_dir(&directory).unwrap();
+    private_fixture::create_dir(&directory);
     let raw = b"{\"PRIVATE_GENERATED_METADATA_KEY\":true}";
-    fs::write(directory.join("operation-reconciliation.json"), raw).unwrap();
+    private_fixture::write(directory.join("operation-reconciliation.json"), raw);
     let store = Shared::owned_fixture(directory.clone());
     assert!(store.blocked());
     assert!(
@@ -248,7 +248,7 @@ fn generated_v3() -> Vec<u8> {
 fn native_shared_store_migrates_only_exact_legacy_root() {
     let fixture = Fixture::new();
     let directory = fixture.directory();
-    fs::create_dir(&directory).unwrap();
+    private_fixture::create_dir(&directory);
     let cases: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../.governance/project/evidence/374/legacy-context-cases.json"
     ))
@@ -257,7 +257,7 @@ fn native_shared_store_migrates_only_exact_legacy_root() {
         "connectionName":"default","reconciliationContext":cases[0]["digest"]}))
     .unwrap();
     let path = directory.join("operation-reconciliation.json");
-    fs::write(&path, &raw).unwrap();
+    private_fixture::write(&path, &raw);
     let original = SavedOperation::decode(&raw).unwrap();
     let store = Shared::owned_fixture(directory.clone());
     assert!(store.pending().unwrap().is_legacy());
@@ -291,10 +291,10 @@ fn native_shared_store_migrates_only_exact_legacy_root() {
 fn native_shared_store_clear_consumes_fresh_exact_root_permit() {
     let fixture = Fixture::new();
     let directory = fixture.directory();
-    fs::create_dir(&directory).unwrap();
+    private_fixture::create_dir(&directory);
     let raw = generated_v3();
     let path = directory.join("operation-reconciliation.json");
-    fs::write(&path, &raw).unwrap();
+    private_fixture::write(&path, &raw);
     let saved = SavedOperation::decode(&raw).unwrap();
     let store = Shared::owned_fixture(directory.clone());
     assert!(store.pending().unwrap().same_owner(&saved));
@@ -325,10 +325,10 @@ fn native_shared_store_clear_consumes_fresh_exact_root_permit() {
 fn native_shared_store_never_clears_unknown_root() {
     let fixture = Fixture::new();
     let directory = fixture.directory();
-    fs::create_dir(&directory).unwrap();
+    private_fixture::create_dir(&directory);
     let raw = generated_v3();
     let path = directory.join("operation-reconciliation.json");
-    fs::write(&path, &raw).unwrap();
+    private_fixture::write(&path, &raw);
     let saved = SavedOperation::decode(&raw).unwrap();
     let store = Shared::owned_fixture(directory.clone());
     let (client, server) = generated_server("unknown_after_crash", "unknown_after_crash", 3);

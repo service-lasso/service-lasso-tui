@@ -25,7 +25,10 @@ SELECTED = {
         'lost_acknowledgement_retains_exclusion_without_inventing_a_root',
         'new_saved_metadata_is_observed_before_admission_and_never_overwritten',
         'actual_stale_preimage_failure_retains_acknowledged_root_and_foreign_bytes',
-        'malformed_saved_bytes_remain_private_and_untouched')],
+        'malformed_saved_bytes_remain_private_and_untouched',
+        'native_shared_store_migrates_only_exact_legacy_root',
+        'native_shared_store_clear_consumes_fresh_exact_root_permit',
+        'native_shared_store_never_clears_unknown_root')],
 }
 
 

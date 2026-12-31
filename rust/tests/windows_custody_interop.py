@@ -3,12 +3,14 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import queue
 import shutil
 import subprocess
 import tempfile
 import threading
+import sys
+
+from windows_native_arch import native, image
 
 REPO = Path(__file__).resolve().parents[2]
 MARKER = b'generated-tui374-native-owner-v1'
@@ -93,8 +95,9 @@ class Held:
 
 def main():
     global _evidence_dir
-    require(platform.system() == 'Windows' and platform.machine().lower() in ['amd64', 'x86_64'],
-            'actual native Windows x64 required')
+    require(len(sys.argv) <= 2 and (len(sys.argv) == 1 or sys.argv[1] in ['x64', 'arm64']), 'target')
+    target = sys.argv[1] if len(sys.argv) == 2 else 'x64'
+    go_arch = native(target)
     root = Path(tempfile.mkdtemp(prefix='tui374-owned-interop-')).resolve()
     passed = False
     _evidence_dir = root
@@ -105,7 +108,7 @@ def main():
             str(REPO / 'rust/tests/fixtures/custody_interop.go.txt')}}))
         reference = root / 'go-reference.exe'
         checked(['go', 'test', '-mod=readonly', '-overlay', str(overlay), '-c', '-o', str(reference),
-                 './internal/app'], cwd=REPO, env=dict(os.environ, GOOS='windows', GOARCH='amd64',
+                 './internal/app'], cwd=REPO, env=dict(os.environ, GOOS='windows', GOARCH=go_arch,
                                                         CGO_ENABLED='0', GOWORK='off'))
         example_artifacts = checked(['cargo', '+stable', 'build', '--locked', '-p', 'lasso-core',
                                      '--example', 'custody_owner_probe', '--message-format=json'],
@@ -122,8 +125,8 @@ def main():
                  and json.loads(line).get('executable')]
         require(len(tests) == 1, 'exact native SDK test executable')
         rust = Path(examples[0])
-        require(rust.read_bytes()[:2] == b'MZ' and Path(tests[0]).read_bytes()[:2] == b'MZ',
-                'actual native PE helpers')
+        for executable in (reference, rust, Path(tests[0])):
+            image(executable, target)
         # Native children have neither a Go toolchain nor ambient credentials.
         base = {k: os.environ[k] for k in ['SystemRoot', 'WINDIR'] if k in os.environ}
         (root / 'appdata').mkdir()
@@ -203,16 +206,18 @@ def main():
         (directory / '.owned-custody-fixture').write_bytes(MARKER)
         go_once(directory, 'read', absent=True)
         passed = True
-        print(json.dumps(dict(host='windows-x64', qualified=False, scope='generated-storage-interop',
+        revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True, timeout=15).strip()
+        require(len(revision) == 40 and all(c in '0123456789abcdef' for c in revision), 'source revision')
+        print(json.dumps(dict(host='windows-' + target, sourceRevision=revision, qualified=False, scope='generated-storage-interop',
                               rustToGo=3, goToRust=1, rollbackToGo=2, mutualExclusion=True, guardedClearToGo=True,
-                              nativeHelperPathEmpty=True, nativeUI=False,
+                              nativeHelperPathEmpty=True, nativeUI=False, fixtureDisposition="removed-after-success",
                               helperHashes={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                             for p in [reference, rust, Path(tests[0])]})))
     finally:
         if passed:
             shutil.rmtree(root)
         else:
-            print('Retained owned Windows interop fixture', root)
+            print('Generated interop fixture is ephemeral and not exported')
 
 
 if __name__ == '__main__':

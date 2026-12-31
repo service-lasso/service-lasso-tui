@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 const RECORD: &str = "operation-reconciliation.json";
 const MARKER: &str = "operation-reconciliation.json.publication";
+#[path = "windows_driver.rs"]
+mod driver;
 #[path = "windows_publish.rs"]
 mod publication;
 fn replacement_valid(raw: &[u8]) -> Result<(), SavedCustodyError> {
@@ -52,6 +54,7 @@ pub(super) struct DeleteAttempt {
 }
 fn strict(owner: &mut Owner, index: usize, name: &str) -> Result<Info, SavedCustodyError> {
     owner.validate()?;
+    security_check::private(owner.handle(index)?)?;
     let actual = owner.info(index)?;
     let original = owner.handles[index].identity.ok_or_else(unresolved)?;
     let parent = owner.parent.ok_or_else(unresolved)?;
@@ -94,6 +97,7 @@ pub struct WindowsPreparedRecord {
     slot: usize,
     dirty: bool,
     result: Option<Result<(), WindowsOwnerError>>,
+    driver_result: Option<Result<WindowsPublicationEffect, WindowsOwnerError>>,
     publication: Option<publication::Publication>,
     capture: Option<publication::Capture>,
     rollback: Option<publication::RollbackCapture>,
@@ -166,6 +170,7 @@ impl WindowsPreparedRecord {
             slot: 1,
             dirty: false,
             result: None,
+            driver_result: None,
             publication: None,
             capture: None,
             rollback: None,
@@ -195,6 +200,7 @@ impl WindowsPreparedRecord {
         let index = self.marker.ok_or_else(unresolved)?;
         let owner = self.owner()?;
         owner.validate()?;
+        security_check::private(owner.handle(index)?)?;
         let actual = owner.info(index)?;
         let original = owner.handles[index].identity.ok_or_else(unresolved)?;
         let parent = owner.parent.ok_or_else(unresolved)?;
@@ -575,10 +581,10 @@ mod tests {
         for original in [None, Some(v2), Some(v3.clone())] {
             let root = fixture();
             let directory = root.join("service-lasso-tui");
-            fs::create_dir(&directory).unwrap();
+            private_fixture::create_dir(&directory);
             let metadata = directory.join(RECORD);
             if let Some(raw) = &original {
-                fs::write(&metadata, raw).unwrap();
+                private_fixture::write(&metadata, raw);
             }
             let reader = WindowsSavedRecord::open(&directory).unwrap();
             let mut intent = WindowsPreparedRecord::prepare_held(reader, &v3).unwrap();

@@ -427,3 +427,93 @@ returns unchanged only after readback. Preserve that classification through
 journal/disposal/release errors without treating it as confirmed settlement or a
 service-operation effect. Keep Windows production UI disabled and require native
 success/uncertainty controls before adoption.
+
+### Windows durable-store production integration · WIN-STORE-1..5
+
+- **WIN-STORE-1 · Reconciled primitives.** Integrate the reviewed dormant
+  Windows replacement driver and test-only shared-store adapter from #393
+  `331a22d62f52a0087544a1c4a06f5bf5632b216f` and #394
+  `04ab879d417081844691e65c204a69747463271e` by narrow attributed changes on
+  current develop. Preserve intervening develop functionality and both source
+  branches. Actual Windows x64 driver/adapter and unchanged-Go interop receipts
+  are historical prerequisite evidence, not production or ARM64 qualification.
+- **WIN-STORE-2 · Native custody.** Production Windows configuration selection
+  must use the established Go-compatible location and record format, private
+  native owner, parent/file exclusions and original held identity. Validate
+  owner, DACL, no reparse or foreign alias, first-run creation and existing
+  records. No unchecked filesystem fallback, live migration, weakened refusal,
+  implicit deletion or path-based trust replaces native ownership.
+- **WIN-STORE-3 · Effect and cleanup.** Consume the same admitted owner through
+  execute and publication, preserve uncertain effects and failed release without
+  retry or invented metadata, and enable exact typed permit-guarded clear and
+  V2 migration only with the existing freshness and identity contracts. Preserve
+  foreign, malformed, stale, substituted and indeterminate data and evidence.
+- **WIN-STORE-4 · Compatibility and crash.** On genuine native Windows x64 and
+  ARM64, verify first-run, held exclusion, publication/reopen, crash/reopen,
+  original Go interoperability in both directions, replacement/rollback,
+  guarded clear, migration, ambiguity and ACL/owner refusals. Observe complete
+  owned process exit before reopen; PID or delay alone is not proof.
+- **WIN-STORE-5 · Installed keyboard.** Use the actual installed Rust client,
+  verified Core images and real ConPTY keyboard at 80×24 and 120×36 to prove
+  selected service, available reload, exact confirmation, one execute, durable
+  readback, recovery and no replay. Keep Core #2740 and any unexercised matrix
+  gaps open until exact-source native receipts pass; no product release or
+  publication follows from this prerequisite.
+
+**WIN-STORE adoption gate.** The earlier instructions to keep the Windows
+production UI disabled remain in force until the WIN-STORE prerequisites are
+proved; they describe the dormant stages, not a permanent prohibition. A
+candidate may enable the existing shared-store path only after native generated
+x64 and ARM64 evidence establishes the owner/ACL, Go interoperability,
+first-run, exclusion, publication, recovery, guarded clear, migration and
+uncertain-effect contracts above with negative controls. The candidate may
+then be exercised with separately generated private installations and the
+actual installed keyboard journey. Integrating that production path into
+`develop` additionally requires passing exact-candidate installed keyboard and
+recovery evidence on both hosts, distinct review and ordinary protected checks.
+Missing or ambiguous proofs keep the path disabled and the issue open.
+Generated private trials authorize neither publication nor any change to live
+user state or release/default rollout; promotion remains a separate owner act.
+
+**WIN-STORE-2 private descriptor contract.** Before reading or mutating an
+existing Windows store, validate its original held directory and state-object
+handles using the current process token user and each object's owner and DACL;
+repeat checks at the existing custody validation boundaries. Require a non-null
+DACL and a verified current-user owner. Permit sensitive read/write authority
+only to that user, LocalSystem, or the Go-compatible Owner Rights SID when the
+same held object's owner is already verified as that user. Refuse broader
+principals, null/malformed descriptors and unsupported ACE forms without
+repairing, deleting, migrating or exposing preserved bytes. Apply equivalent
+checks to privately created objects before use. Retain original handles and
+uncertain native outcomes on failures; no pathname-only ACL query supplies
+ownership authority. Native generated tests must cover the unchanged Go
+`D:P(A;;FA;;;SY)(A;;FA;;;OW)` descriptor, a foreign-readable/writable DACL,
+null DACL, unsupported ACEs where constructible, ACL changes across custody
+boundaries, and a mismatched owner when the runner can create one; report any
+unavailable negative control explicitly. This stricter refusal is not permission
+to rewrite legacy data or silently grant access.
+
+**WIN-STORE-4 controlled owner-choice fixture.** A separate generated native
+Go-to-Rust trial may select the existing current user as the default owner only
+inside an isolated fixture process, before the unchanged Go store creates any
+objects. First prove the fixture's token is distinct from its parent and runner;
+if isolation or a supported ordinary API is unavailable, stop this trial and
+record it as unavailable. Do not alter identities, groups, privileges, sessions,
+credentials, runner security settings, or existing objects. Verify the actual
+new objects' owner and DACL before Rust opens them, then verify the unchanged Go
+record through the native Rust adapter after the entire Go job exits. Preserve a
+parallel stock-token elevated-owner refusal control. Label this controlled
+owner-choice evidence separately; it does not establish ordinary non-elevated
+session coverage or justify repairing or admitting a foreign-owned legacy store.
+
+**WIN-STORE-2 local volume admission.** Before opening a configured store,
+reject relative paths, UNC and Windows device or verbatim namespaces, and
+volumes reported as remote, unknown or unavailable. Admit only ordinary local
+fixed or removable drive roots before the existing NTFS and held-handle checks;
+then require a successfully completed device-information query on the held root
+showing a local disk filesystem before any relative open or creation. Retain the
+query buffers and owner on uncertain completion. Namespace rejection is pre-I/O;
+a drive remapping race may still open the root, but no relative operation or
+mutation is allowed before held-root validation. Native tests exercise namespace
+classification without opening those paths and retain fail-closed volume-type
+controls. This does not qualify roaming-profile or network-backed stores.

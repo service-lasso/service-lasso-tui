@@ -1,0 +1,26 @@
+{
+  "scope": "shared reducer OS adapter; Windows compiled for tests only",
+  "prerequisite": "PR393 driver331a22d",
+  "productionWindowsStoreActivated": false,
+  "windowsConfigurationSelection": "None, including in tests; no APPDATA lookup",
+  "unixSemantics": "same native methods, error/effect aliases and permit path",
+  "linuxWorkspaceTestsPassed": 364,
+  "linuxStrictAllTargetClippy": "passed",
+  "windowsGnuWorkspaceAllTargetClippy": "passed",
+  "fmt": "passed",
+  "nativeWindowsExecution": "pending; no UI/host qualification credit",
+  "windowsCasesPrepared": [
+    "public chooser unavailable",
+    "first absence admission, held exclusion, publication, exact reopen",
+    "known acknowledgement without held admission refuses publication",
+    "lost acknowledgement keeps live exclusion without invented root",
+    "new foreign metadata prevents admission/overwrite",
+    "actual stale-preimage failure preserves foreign bytes and acknowledged metadata",
+    "malformed bytes remain untouched with static notice"
+  ],
+  "remaining": [
+    "native Windows tests",
+    "high-level clear/migration and ambiguity consuming evidence",
+    "separate production Windows UI admission and actual keyboard proof"
+  ]
+}

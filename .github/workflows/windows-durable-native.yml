@@ -1,0 +1,88 @@
+name: Windows durable native development proof
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
+      - .github/workflows/windows-durable-native.yml
+  push:
+    branches: [develop]
+    paths:
+      - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
+      - .github/workflows/windows-durable-native.yml
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, target: x64, arch: x64}
+          - {os: windows-11-arm, target: arm64, arch: arm64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - name: Configure isolated build directories
+        shell: pwsh
+        run: |
+          "CARGO_TARGET_DIR=$env:RUNNER_TEMP/tui-native-target" >> $env:GITHUB_ENV
+          "GOCACHE=$env:RUNNER_TEMP/go-build-cache" >> $env:GITHUB_ENV
+          "GOMODCACHE=$env:RUNNER_TEMP/go-module-cache" >> $env:GITHUB_ENV
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.arch }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          architecture: ${{ matrix.arch }}
+          cache: false
+      - name: Check PE admission controls
+        run: python -B rust/tests/test_windows_native_arch.py
+      - name: Exercise closed failure projection
+        run: python -B rust/tests/test_windows_native_failure_projection.py
+      - name: Verify native host and toolchains
+        run: python -B -c "import sys;sys.path.insert(0,'rust/tests');from windows_native_arch import native;native('${{ matrix.target }}')"
+      - name: Verify and run exact native workspace and adapter tests
+        shell: pwsh
+        run: |
+          python -B rust/tests/windows_native_workspace.py ${{ matrix.target }} | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/windows-workspace.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify unchanged Go interoperability on this host
+        shell: pwsh
+        run: |
+          python -B rust/tests/windows_custody_interop.py ${{ matrix.target }} | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/windows-interop.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain closed workspace failure categories
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-durable-failure-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/workspace-failure.json
+            ${{ runner.temp }}/interop-failure.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-durable-interop-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/windows-workspace.json
+            ${{ runner.temp }}/windows-interop.json
+          if-no-files-found: error
+          retention-days: 14

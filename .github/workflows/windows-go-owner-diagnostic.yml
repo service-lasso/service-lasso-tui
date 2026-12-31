@@ -1,0 +1,91 @@
+name: Native Windows unchanged Go owner diagnostic
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
+      - .github/workflows/windows-go-owner-diagnostic.yml
+      - rust/tests/windows_go_owner_probe.py
+      - rust/tests/fixtures/go_owner_probe.go.txt
+      - rust/tests/windows_owned_job.py
+      - rust/tests/windows_process_handles.py
+      - rust/tests/test_windows_owned_job.py
+      - rust/crates/lasso-core/examples/go_owner_read_probe.rs
+  push:
+    branches: [develop]
+    paths:
+      - rust/**
+      - internal/app/**
+      - go.mod
+      - go.sum
+      - .github/workflows/windows-go-owner-diagnostic.yml
+      - rust/tests/windows_go_owner_probe.py
+      - rust/tests/fixtures/go_owner_probe.go.txt
+      - rust/tests/windows_owned_job.py
+      - rust/tests/windows_process_handles.py
+      - rust/tests/test_windows_owned_job.py
+      - rust/crates/lasso-core/examples/go_owner_read_probe.rs
+permissions:
+  contents: read
+jobs:
+  owner:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, target: x64, arch: x64}
+          - {os: windows-11-arm, target: arm64, arch: arm64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      TEST_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Configure isolated build directories
+        shell: pwsh
+        run: |
+          "CARGO_TARGET_DIR=$env:RUNNER_TEMP/rust-owner-build" >> $env:GITHUB_ENV
+          "CARGO_INCREMENTAL=0" >> $env:GITHUB_ENV
+          "CARGO_PROFILE_DEV_DEBUG=0" >> $env:GITHUB_ENV
+          "GOCACHE=$env:RUNNER_TEMP/go-owner-build" >> $env:GITHUB_ENV
+          "GOMODCACHE=$env:RUNNER_TEMP/go-owner-modules" >> $env:GITHUB_ENV
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+          architecture: ${{ matrix.arch }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          architecture: ${{ matrix.arch }}
+          cache: false
+      - name: Verify owned job and complete-tree exit
+        run: python -B rust/tests/test_windows_owned_job.py
+      - name: Classify unchanged Go owner on a generated fixture
+        shell: pwsh
+        run: |
+          python -B rust/tests/windows_go_owner_probe.py ${{ matrix.target }} | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/go-owner.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain closed owner diagnostic failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-go-owner-failure-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/go-owner-failure.json
+            ${{ runner.temp }}/go-owner-stock.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-go-owner-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/go-owner.json
+            ${{ runner.temp }}/go-owner-stock.json
+          if-no-files-found: error
+          retention-days: 14

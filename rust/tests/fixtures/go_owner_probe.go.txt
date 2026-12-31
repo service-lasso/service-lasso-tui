@@ -1,0 +1,92 @@
+// Test-only overlay invoking the unchanged Go native store on generated input.
+package app
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+func controlledOwner(t *testing.T) {
+	t.Helper()
+	var token windows.Token
+	if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_QUERY|windows.TOKEN_ADJUST_DEFAULT, &token); err != nil {
+		t.Fatal("fixture token unavailable")
+	}
+	defer token.Close()
+	var size uint32
+	_ = windows.GetTokenInformation(token, windows.TokenStatistics, nil, 0, &size)
+	if size < 8 || size > 65536 {
+		t.Fatal("token statistics unavailable")
+	}
+	stats := make([]byte, size)
+	if err := windows.GetTokenInformation(token, windows.TokenStatistics, &stats[0], size, &size); err != nil {
+		t.Fatal("token statistics unavailable")
+	}
+	id := *(*windows.LUID)(unsafe.Pointer(&stats[0]))
+	if fmt.Sprintf("%08x%08x", uint32(id.HighPart), id.LowPart) == os.Getenv("TUI374_PARENT_TOKEN_ID") || os.Getenv("TUI374_PARENT_TOKEN_ID") == "" {
+		t.Fatal("fixture token isolation unavailable")
+	}
+	user, err := token.GetTokenUser()
+	if err != nil {
+		t.Fatal("token user unavailable")
+	}
+	owner := struct{ Owner *windows.SID }{user.User.Sid}
+	if err := windows.SetTokenInformation(token, windows.TokenOwner, (*byte)(unsafe.Pointer(&owner)), uint32(unsafe.Sizeof(owner))); err != nil {
+		t.Fatal("fixture owner choice unavailable")
+	}
+	var ownerSize uint32
+	_ = windows.GetTokenInformation(token, windows.TokenOwner, nil, 0, &ownerSize)
+	if ownerSize == 0 || ownerSize > 65536 {
+		t.Fatal("fixture owner unavailable")
+	}
+	result := make([]byte, ownerSize)
+	if err := windows.GetTokenInformation(token, windows.TokenOwner, &result[0], ownerSize, &ownerSize); err != nil {
+		t.Fatal("fixture owner unavailable")
+	}
+	actual := *(**windows.SID)(unsafe.Pointer(&result[0]))
+	if actual == nil || !actual.Equals(user.User.Sid) {
+		t.Fatal("fixture owner mismatch")
+	}
+	fmt.Println("CONTROLLED_OWNER_ISOLATED")
+}
+
+func TestNativeGoOwnerProbe(t *testing.T) {
+	root := os.Getenv("TUI374_GO_OWNER_ROOT")
+	if root == "" {
+		t.Skip("generated owner diagnostic only")
+	}
+	marker, err := os.ReadFile(filepath.Join(root, ".owner-probe"))
+	if err != nil || string(marker) != "generated-go-owner-probe-v1" {
+		t.Fatal("generated fixture required")
+	}
+	if os.Getenv("TUI374_CONTROLLED_OWNER") == "1" {
+		controlledOwner(t)
+	}
+	target := filepath.Join(root, "service-lasso-tui", "operation-reconciliation.json")
+	store, err := acquireOperationStore(target)
+	if err != nil {
+		t.Fatal("native Go store unavailable")
+	}
+	raw, err := store.read()
+	if err != nil || len(raw) != 0 {
+		t.Fatal("fresh store was not empty")
+	}
+	record := []byte(`{"version":3,"operationId":"owner-probe","serviceId":"app","actionId":"service_start","context":{"instanceBinding":"slrc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","workspaceBinding":"slrc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","actorBinding":"slrc_cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","clientBinding":"slrc_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}`)
+	if err := store.publish(record); err != nil {
+		t.Fatal("native Go publication failed")
+	}
+	if err := store.close(); err != nil {
+		t.Fatal("native Go release failed")
+	}
+	observed, err := os.ReadFile(target)
+	if err != nil || !bytes.Equal(observed, record) {
+		t.Fatal("generated record mismatch")
+	}
+	fmt.Println("GO_OWNER_PROBE_OK")
+}

@@ -148,7 +148,7 @@ func normalizeTrustKind(raw string) string {
 	switch normalized {
 	case "publisher":
 		return "Publisher"
-	case "tls_ca", "ca", "root_ca":
+	case "tls_ca", "ca", "root_ca", "tls_root_ca", "authority":
 		return "TLS CA"
 	case "tls_leaf", "leaf":
 		return "TLS Leaf"
@@ -186,6 +186,9 @@ func decodeTrustRows(raw []byte, keys ...string) ([]map[string]json.RawMessage, 
 	var wrapper map[string]json.RawMessage
 	if err := json.Unmarshal(trimmed, &wrapper); err != nil {
 		return nil, err
+	}
+	if data, ok := wrapper["data"]; ok {
+		return decodeTrustRows(data, keys...)
 	}
 	for _, key := range keys {
 		value, ok := wrapper[key]
@@ -306,7 +309,7 @@ func parseServiceTrustStatus(row map[string]json.RawMessage) ServiceTrustStatus 
 		ApprovalStatus:         normalizeApprovalStatus(trustStringField(row, "approvalStatus", "approval_status", "approval", "status")),
 		PublisherID:            trustStringField(row, "publisherId", "publisher_id"),
 		PublisherName:          trustStringField(row, "publisherName", "publisher_name", "displayName"),
-		Fingerprint:            trustStringField(row, "fingerprint", "sha256", "fingerprintSha256"),
+		Fingerprint:            trustStringField(row, "certFingerprint", "fingerprint", "sha256", "fingerprintSha256"),
 		CertExpiresAt:          trustStringField(row, "certExpiresAt", "cert_expires_at", "expiresAt", "expires_at", "notAfter", "not_after", "expiry"),
 		AllowInsecureExecution: trustBoolField(row, "allowInsecureExecution", "allow_insecure_execution"),
 		AllowInsecureUpdates:   trustBoolField(row, "allowInsecureUpdates", "allow_insecure_updates"),
@@ -361,7 +364,7 @@ func (c *Client) GetTrustCertificates(ctx context.Context) (TrustCertificatesRes
 		return TrustCertificatesResult{}, err
 	}
 	if status == http.StatusNotFound || status == http.StatusMethodNotAllowed {
-		path = "/api/v1/certificates"
+		path = "/api/operator/v2/certificates"
 		status, raw, err = c.trustRequest(ctx, "GET", path, nil)
 		if err != nil {
 			return TrustCertificatesResult{}, err
@@ -412,34 +415,16 @@ func (c *Client) GetTrustServices(ctx context.Context) (TrustServicesResult, err
 	return TrustServicesResult{Available: true, Services: services}, nil
 }
 
-func trustExplicitApproved(row map[string]json.RawMessage) bool {
-	for _, key := range []string{"ok", "approved"} {
-		raw := trustRawField(row, key)
-		if len(raw) == 0 {
-			continue
-		}
-		var boolean bool
-		if json.Unmarshal(raw, &boolean) == nil && boolean {
-			return true
-		}
-		var text string
-		if json.Unmarshal(raw, &text) == nil {
-			switch strings.ToLower(strings.TrimSpace(text)) {
-			case "ok", "approved":
-				return true
-			}
-		}
-	}
-	return false
-}
-
 // ApproveTrustService posts an explicit publisher approval for one service.
 func (c *Client) ApproveTrustService(ctx context.Context, serviceID string, req ApproveTrustServiceRequest) (ServiceTrustStatus, error) {
 	if strings.TrimSpace(serviceID) == "" {
 		return ServiceTrustStatus{}, &OperatorPublicError{Code: "invalid_request"}
 	}
 	path := "/api/v1/trust/services/" + url.PathEscape(serviceID) + "/approve"
-	payload := map[string]any{"publisherId": req.PublisherID}
+	if strings.TrimSpace(req.PublisherID) == "" || strings.TrimSpace(req.Fingerprint) == "" {
+		return ServiceTrustStatus{}, &OperatorPublicError{Code: "invalid_request"}
+	}
+	payload := map[string]any{"approvalMethod": "operator", "publisherId": req.PublisherID}
 	if req.Fingerprint != "" {
 		payload["fingerprint"] = req.Fingerprint
 	}
@@ -473,16 +458,8 @@ func (c *Client) ApproveTrustService(ctx context.Context, serviceID string, req 
 		}
 	}
 	parsed := parseServiceTrustStatus(target)
-	if parsed.ServiceID == "" {
-		parsed.ServiceID = serviceID
-	}
-	if trustExplicitApproved(target) || trustExplicitApproved(object) || strings.EqualFold(strings.TrimSpace(trustStringField(target, "status")), "ok") {
-		parsed.ApprovalStatus = "approved"
-	}
-	if parsed.ApprovalStatus == "approved" && parsed.ServiceID != serviceID && parsed.ServiceID != "" {
-		if trustStringField(target, "serviceId", "service_id") == "" {
-			parsed.ServiceID = serviceID
-		}
+	if parsed.ServiceID != serviceID || parsed.PublisherID != req.PublisherID || parsed.Fingerprint != req.Fingerprint {
+		return ServiceTrustStatus{}, &OperatorError{Stage: "response"}
 	}
 	return parsed, nil
 }

@@ -137,5 +137,7 @@ current enabled action and retains redacted Logs failure diagnostics.
 
 TUI #399 / SPEC-399 S1–S3 adds closed ordinary config-history seed attribution; no runtime or release change.
 
+Trust approval and certificate views follow SPEC-405, including explicit consent
+and identity-bound mutation results.
 #407 / SPEC-407 R1–R3 retains independently verifiable six-host native TUI
 development candidates while preserving distinct product and builder identities.

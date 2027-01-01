@@ -250,7 +250,7 @@ func TestApproveShortcutModalAndConfirmUpdatesServiceStatus(t *testing.T) {
 		"demo-api": {
 			ServiceID: "demo-api", ApprovalStatus: "awaiting_approval",
 			PublisherID: "pub-1", PublisherName: "Acme Publisher",
-			Fingerprint: fingerprint, CertExpiresAt: expiry,
+			Fingerprint: fingerprint, CertExpiresAt: expiry, AllowInsecureExecution: true, Reason: "stale",
 		},
 	}
 	m.row = 0
@@ -284,7 +284,7 @@ func TestApproveShortcutModalAndConfirmUpdatesServiceStatus(t *testing.T) {
 	if postedPath != "POST /api/v1/trust/services/demo-api/approve" {
 		t.Fatalf("wrong approve request %q", postedPath)
 	}
-	if postedBody["publisherId"] != "pub-1" || postedBody["fingerprint"] != fingerprint {
+	if postedBody["approvalMethod"] != "operator" || postedBody["publisherId"] != "pub-1" || postedBody["fingerprint"] != fingerprint {
 		t.Fatalf("wrong approve request body %v", postedBody)
 	}
 	if m.approvalModal != nil {
@@ -292,6 +292,9 @@ func TestApproveShortcutModalAndConfirmUpdatesServiceStatus(t *testing.T) {
 	}
 	if m.serviceTrust["demo-api"].ApprovalStatus != "approved" {
 		t.Fatalf("service status not updated to approved: %+v", m.serviceTrust["demo-api"])
+	}
+	if got := m.serviceTrust["demo-api"]; got.AllowInsecureExecution || got.Reason != "" {
+		t.Fatalf("stale trust fields retained: %+v", got)
 	}
 	if m.approvalNotice == "" {
 		t.Fatal("successful approval did not show confirmation notice")

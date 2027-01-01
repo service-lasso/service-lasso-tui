@@ -580,34 +580,10 @@ func (m *operatorModel) acceptTrustApproval(msg operatorTrustApproved) (tea.Mode
 		m.warning = message
 		return *m, nil
 	}
-	merged := m.serviceTrust[msg.ServiceID]
-	merged.ServiceID = msg.ServiceID
-	merged.ApprovalStatus = "approved"
-	if msg.Status.PublisherID != "" {
-		merged.PublisherID = msg.Status.PublisherID
-	}
-	if msg.Status.PublisherName != "" {
-		merged.PublisherName = msg.Status.PublisherName
-	}
-	if msg.Status.Fingerprint != "" {
-		merged.Fingerprint = msg.Status.Fingerprint
-	}
-	if msg.Status.CertExpiresAt != "" {
-		merged.CertExpiresAt = msg.Status.CertExpiresAt
-	}
-	if msg.Status.AllowInsecureExecution {
-		merged.AllowInsecureExecution = true
-	}
-	if msg.Status.AllowInsecureUpdates {
-		merged.AllowInsecureUpdates = true
-	}
-	if msg.Status.Reason != "" {
-		merged.Reason = msg.Status.Reason
-	}
 	if m.serviceTrust == nil {
 		m.serviceTrust = map[string]api.ServiceTrustStatus{}
 	}
-	m.serviceTrust[msg.ServiceID] = merged
+	m.serviceTrust[msg.ServiceID] = msg.Status
 	m.trustServicesAvailable = true
 	m.approvalModal = nil
 	m.approvalNotice = "Approved publisher for " + msg.ServiceID + "."

@@ -19,4 +19,5 @@ Initialization is complete. Track ongoing work in
 
 - #399 maps SPEC-399 S1–S3; diagnostic harness only, no bootstrap expansion.
 
+- #405: reconcile Trust API contract and verify identity-bound approval (SPEC-405).
 - #407: retain six-host development candidate archives and closed provenance; no release or catalog admission.

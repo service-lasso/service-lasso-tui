@@ -18,3 +18,5 @@ Initialization is complete. Track ongoing work in
 - #351: ordinary Logs composed-frame gesture admission and regression/proof.
 
 - #399 maps SPEC-399 S1–S3; diagnostic harness only, no bootstrap expansion.
+
+- #407: retain six-host development candidate archives and closed provenance; no release or catalog admission.

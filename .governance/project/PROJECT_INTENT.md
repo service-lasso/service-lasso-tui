@@ -136,3 +136,6 @@ with bounded failure under SPEC-397 FRAME-1 and PROOF-1.
 current enabled action and retains redacted Logs failure diagnostics.
 
 TUI #399 / SPEC-399 S1–S3 adds closed ordinary config-history seed attribution; no runtime or release change.
+
+#407 / SPEC-407 R1–R3 retains independently verifiable six-host native TUI
+development candidates while preserving distinct product and builder identities.
